@@ -137,7 +137,7 @@ const fmt = (n: number, d = 0) =>
 /* ---------- Level 1 ---------- */
 
 function tokenize(text: string): string[] {
-  const parts = text.match(/\s*[A-Za-z]+|\s*\d+|\s*[^\sA-Za-z\d]/g) ?? [];
+  const parts = text.match(/\s*[\p{L}]+|\s*\d+|\s*[^\s\p{L}\d]/gu) ?? [];
   const out: string[] = [];
   for (const p of parts) {
     const trimmed = p.trim();
@@ -645,9 +645,11 @@ function ContinuousBatchingDiagram({ color }: { color: string }) {
             <div className="h-5 flex-1 overflow-hidden rounded-md bg-white/[0.07]">
               {s && s.req >= 0 && (
                 <div
-                  className="flex h-full items-center px-2 text-[11px] font-semibold text-black/80 transition-all duration-300"
+                  className="flex h-full items-center overflow-hidden px-2 text-[11px] font-semibold text-black/80 transition-all duration-300"
                   style={{
-                    width: `${s.len ? Math.max(12, (s.done / s.len) * 100) : 0}%`,
+                    width: `${s.len ? Math.max(22, (s.done / s.len) * 100) : 0}%`,
+                    minWidth: "fit-content",
+                    whiteSpace: "nowrap",
                     background: s.done >= s.len ? "rgba(148,167,196,0.5)" : color,
                   }}
                 >
@@ -1433,7 +1435,7 @@ function ModelRoutingDiagram({ color }: { color: string }) {
       <Slider label="Escalation threshold" value={threshold} min={10} max={95} color="#fbbf24" onChange={setThreshold} format={(v) => `${v}/100`} />
       <div className="relative h-8 overflow-hidden rounded-lg bg-white/10">
         <div className="absolute inset-y-0 left-0 flex items-center justify-center text-[12px] font-bold text-black/80 transition-all duration-300" style={{ width: `${threshold}%`, background: "#34d399" }}>
-          small model zone
+          small model
         </div>
         <div className="absolute inset-y-0 right-0 flex items-center justify-center text-[12px] font-bold text-black/80 transition-all duration-300" style={{ width: `${100 - threshold}%`, background: "#fb7185" }}>
           big model
