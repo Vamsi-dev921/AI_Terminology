@@ -256,17 +256,17 @@ export function App() {
             />
           )}
           {view.kind === "lifecycle" && (
-            <div className="mx-auto max-w-[1200px] px-4 pb-16 sm:px-6">
+            <div className="w-full px-4 pb-16 sm:px-6 2xl:px-10">
               <LifecyclePage learned={learned} onOpen={openTopic} />
             </div>
           )}
           {view.kind === "glossary" && (
-            <div className="mx-auto max-w-[1200px] px-4 pb-16 sm:px-6">
+            <div className="w-full px-4 pb-16 sm:px-6 2xl:px-10">
               <GlossaryPage learned={learned} onOpen={openTopic} />
             </div>
           )}
           {view.kind === "quiz" && (
-            <div className="mx-auto max-w-[1100px] px-4 pb-16 sm:px-6">
+            <div className="w-full px-4 pb-16 sm:px-6 2xl:px-10">
               <QuizPage
                 best={progress.quiz.bestScore}
                 attempts={progress.quiz.attempts}
@@ -329,7 +329,7 @@ function Sidebar(props: {
   return (
     <aside
       aria-label="Course lessons"
-      className={`fixed inset-y-0 left-0 z-50 flex w-[300px] shrink-0 flex-col border-r border-white/[0.08] bg-[#0a101f] transition-transform duration-300 lg:static lg:z-auto lg:translate-x-0 ${
+      className={`fixed inset-y-0 left-0 z-50 flex w-[300px] shrink-0 lg:w-[320px] 2xl:w-[368px] flex-col border-r border-white/[0.08] bg-[#0a101f] transition-transform duration-300 lg:static lg:z-auto lg:translate-x-0 ${
         props.open ? "translate-x-0" : "-translate-x-full"
       }`}
     >
@@ -384,7 +384,7 @@ function Sidebar(props: {
                   <span className="block truncate text-[13px] font-extrabold" style={{ color: meta.color }}>
                     {meta.name}
                   </span>
-                  <span className="block truncate text-[11px] text-[var(--dim)]">{meta.sub}</span>
+                  <span className="block text-[11px] leading-snug text-[var(--dim)]">{meta.sub}</span>
                 </span>
                 <span className="shrink-0 font-mono text-[11px] text-[var(--dim)]">
                   {done}/{topics.length}
@@ -614,7 +614,7 @@ function LessonPlayer(props: {
   };
 
   return (
-    <article className="mx-auto max-w-[1500px] px-3 pb-10 pt-4 sm:px-5 lg:pt-6">
+    <article className="flex w-full flex-col px-3 pb-24 pt-4 sm:px-5 lg:min-h-full lg:px-7 lg:pb-6 lg:pt-6 2xl:px-10">
       {/* lesson header */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-full px-3 py-1 font-mono text-[11.5px] font-bold text-[#060a14]" style={{ background: color }}>
@@ -630,11 +630,11 @@ function LessonPlayer(props: {
         )}
         <span className="ml-auto hidden font-mono text-[11px] text-[var(--dim)] md:block">← → arrow keys step through</span>
       </div>
-      <h1 className="mt-2.5 text-[30px] font-extrabold leading-[1.1] sm:text-4xl xl:text-[44px]">{t.title}</h1>
-      <p className="mt-1.5 max-w-3xl text-[15.5px] text-[var(--dim)] sm:text-[17px]">{t.tagline}</p>
+      <h1 className="mt-2.5 text-[30px] font-extrabold leading-[1.05] sm:text-4xl xl:text-[52px] 2xl:text-[64px]">{t.title}</h1>
+      <p className="mt-1.5 text-[15.5px] text-[var(--dim)] sm:text-[17px] 2xl:text-[20px]">{t.tagline}</p>
 
       {/* numbered step timeline */}
-      <ol className="mt-5 flex items-stretch gap-1.5" aria-label="Lesson steps">
+      <ol className="mt-5 flex items-stretch gap-1.5 2xl:gap-2.5" aria-label="Lesson steps">
         {STEPS.map((s, i) => {
           const state = i === step ? "active" : i < step ? "done" : "todo";
           return (
@@ -647,14 +647,14 @@ function LessonPlayer(props: {
                   setPlaying(false);
                   props.onStep(i);
                 }}
-                className="group w-full rounded-xl border px-1.5 py-2 text-center transition-all sm:px-2"
+                className="group h-full w-full rounded-xl border px-1.5 py-2 text-center transition-all sm:px-2 2xl:py-3.5"
                 style={{
                   borderColor: state === "active" ? color : "rgba(148,167,196,0.16)",
                   background: state === "active" ? `${color}22` : state === "done" ? "rgba(52,211,153,0.1)" : "rgba(255,255,255,0.02)",
                 }}
               >
                 <span
-                  className="mx-auto flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11.5px] font-extrabold"
+                  className="mx-auto flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11.5px] font-extrabold 2xl:h-8 2xl:w-8 2xl:text-[13px]"
                   style={
                     state === "active"
                       ? { background: color, color: "#060a14" }
@@ -666,7 +666,7 @@ function LessonPlayer(props: {
                   {state === "done" ? "✓" : i + 1}
                 </span>
                 <span
-                  className={`mt-1 hidden truncate text-[11px] font-semibold sm:block ${
+                  className={`mt-1 hidden truncate text-[11px] font-semibold sm:block 2xl:text-[13px] ${
                     state === "active" ? "text-white" : "text-[var(--dim)]"
                   }`}
                 >
@@ -679,15 +679,15 @@ function LessonPlayer(props: {
       </ol>
 
       {/* stage + narrative rail */}
-      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(340px,0.75fr)]">
+      <div className="mt-4 grid flex-1 items-stretch gap-4 lg:min-h-0 xl:grid-cols-[minmax(0,1fr)_clamp(380px,27vw,580px)] 2xl:gap-6">
         {/* ---- the stage: one persistent animated scene per lesson ---- */}
         <section
           aria-label={`Interactive scene: ${t.title}`}
-          className="stage-panel relative overflow-hidden rounded-3xl border p-4 sm:p-6"
+          className="stage-panel relative flex min-h-0 flex-col overflow-hidden rounded-3xl border p-4 sm:p-6 2xl:p-9"
           style={{ borderColor: `${color}3d` }}
         >
           <div className="stage-flow" aria-hidden="true" style={{ ["--stage-color" as string]: color }} />
-          <div className="relative">
+          <div className="relative flex min-h-0 flex-1 flex-col">
             <div className="flex flex-wrap items-center gap-1.5">
               <HudChip color={color}>{t.level === 5 ? `BONUS ${t.num}` : `TERM ${t.num}/20`}</HudChip>
               <HudChip>STEP {step + 1}/{STEPS.length} · {STEPS[step]!.label.toUpperCase()}</HudChip>
@@ -702,7 +702,7 @@ function LessonPlayer(props: {
             {/* Diagram is a component (never called as a function — hooks).
                 Keyed by lesson only, so its state survives step changes. */}
             <div
-              className={`step-scene mt-4 rounded-2xl border bg-[#0a1120]/85 p-4 transition-shadow duration-500 sm:p-5 ${
+              className={`step-scene mt-4 flex flex-1 flex-col justify-center rounded-2xl border bg-[#0a1120]/85 p-4 transition-shadow duration-500 sm:p-6 2xl:p-10 ${
                 step === 2 ? "stage-focus" : ""
               }`}
               style={{
@@ -710,7 +710,7 @@ function LessonPlayer(props: {
                 ["--stage-color" as string]: color,
               }}
             >
-              <Diagram key={t.id} id={t.id} color={color} />
+              <div className="stage-zoom"><Diagram key={t.id} id={t.id} color={color} /></div>
             </div>
 
             <p className="mt-3 flex items-center gap-2 font-mono text-[12px] text-[var(--dim)]" aria-live="polite">
@@ -722,7 +722,7 @@ function LessonPlayer(props: {
         </section>
 
         {/* ---- narrative rail: one idea per step ---- */}
-        <section aria-label="Lesson narrative" className="min-w-0 rounded-3xl border border-white/[0.09] bg-white/[0.025] p-5 sm:p-6 xl:sticky xl:top-4">
+        <section aria-label="Lesson narrative" className="flex min-w-0 flex-col rounded-3xl border border-white/[0.09] bg-white/[0.025] p-5 sm:p-6 2xl:p-9">
           <div key={step} className="step-enter">
             <p className="font-mono text-[11px] uppercase tracking-[0.22em]" style={{ color }}>
               Step {step + 1} · {STEPS[step]!.label}
@@ -738,7 +738,7 @@ function LessonPlayer(props: {
           </div>
 
           {/* playback controls */}
-          <div className="mt-7 flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-5">
+          <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-5 [margin-top:auto]">
             <button
               type="button"
               onClick={() => {
@@ -821,7 +821,7 @@ function LessonPlayer(props: {
 
       {/* sticky playback bar on small screens — no scrolling past the stage to step */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.1] bg-[#070b16f5] px-3 py-2.5 backdrop-blur xl:hidden">
-        <div className="mx-auto flex max-w-[1500px] items-center gap-2">
+        <div className="flex w-full items-center gap-2">
           <button
             type="button"
             onClick={() => { setPlaying(false); back(); }}
@@ -892,7 +892,7 @@ function Insight(props: { color: string; title: string; children: React.ReactNod
       <div className="font-mono text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: props.color }}>
         {props.title}
       </div>
-      <p className="mt-1.5 text-[15px] leading-relaxed">{props.children}</p>
+      <p className="mt-1.5 text-[15px] leading-relaxed 2xl:text-[17.5px]">{props.children}</p>
     </aside>
   );
 }
@@ -909,13 +909,13 @@ function StepBody(props: {
 }) {
   const t = props.topic;
   const color = props.color;
-  const para = "text-[15.5px] leading-[1.75] text-[#d7e4f7]";
+  const para = "text-[15.5px] leading-[1.75] text-[#d7e4f7] 2xl:text-[18px]";
 
   switch (props.step) {
     case 0:
       return (
         <div className="mt-3">
-          <h2 className="text-[22px] font-extrabold leading-snug">{t.tagline}</h2>
+          <h2 className="text-[22px] font-extrabold leading-snug 2xl:text-[28px]">{t.tagline}</h2>
           <p className={`${para} mt-3`}>{t.explain[0]}</p>
           <Insight color={color} title="💡 Think of it like…">
             {t.analogy}
@@ -925,7 +925,7 @@ function StepBody(props: {
     case 1:
       return (
         <div className="mt-3 space-y-4">
-          <h2 className="text-[22px] font-extrabold leading-snug">The mechanism</h2>
+          <h2 className="text-[22px] font-extrabold leading-snug 2xl:text-[28px]">The mechanism</h2>
           {(t.explain.length > 1 ? t.explain.slice(1) : t.explain).map((p, i) => (
             <p key={i} className={para}>
               {p}
@@ -936,7 +936,7 @@ function StepBody(props: {
     case 2:
       return (
         <div className="mt-3">
-          <h2 className="text-[22px] font-extrabold leading-snug">Now touch it</h2>
+          <h2 className="text-[22px] font-extrabold leading-snug 2xl:text-[28px]">Now touch it</h2>
           <p className={`${para} mt-3`}>
             The scene on the stage is not a picture — it's a working model of {t.title.toLowerCase()}. Move every
             control and watch what changes, then push it to an extreme: smallest, largest, fastest. The edge cases
@@ -951,7 +951,7 @@ function StepBody(props: {
     case 3:
       return (
         <div className="mt-3">
-          <h2 className="text-[22px] font-extrabold leading-snug">🔢 {t.exampleTitle}</h2>
+          <h2 className="text-[22px] font-extrabold leading-snug 2xl:text-[28px]">🔢 {t.exampleTitle}</h2>
           <p className={`${para} mt-3`}>{t.example}</p>
           <Insight color={color} title="📌 Anchor number">
             Keep this one calculation in your head and {t.title.toLowerCase()} stops being abstract — it's the
@@ -962,7 +962,7 @@ function StepBody(props: {
     case 4:
       return (
         <div className="mt-3">
-          <h2 className="text-[22px] font-extrabold leading-snug">Why it matters · trade-offs</h2>
+          <h2 className="text-[22px] font-extrabold leading-snug 2xl:text-[28px]">Why it matters · trade-offs</h2>
           <ul className="mt-4 space-y-3">
             {t.tradeoffs.map((x) => (
               <li key={x} className="flex gap-2.5 text-[15px] leading-relaxed text-[#d7e4f7]">
@@ -978,14 +978,14 @@ function StepBody(props: {
     case 5:
       return (
         <div className="mt-3">
-          <h2 className="text-[22px] font-extrabold leading-snug">🧠 One question</h2>
+          <h2 className="text-[22px] font-extrabold leading-snug 2xl:text-[28px]">🧠 One question</h2>
           <CheckQuestion key={t.id} topic={t} color={color} />
         </div>
       );
     default:
       return (
         <div className="mt-3">
-          <h2 className="text-[22px] font-extrabold leading-snug">🎯 {t.title}, compressed</h2>
+          <h2 className="text-[22px] font-extrabold leading-snug 2xl:text-[28px]">🎯 {t.title}, compressed</h2>
           <p className={`${para} mt-3`}>
             <strong className="text-white">{t.tagline}.</strong> {t.analogy}
           </p>
@@ -1085,7 +1085,7 @@ function Home(props: {
   const coreDone = CORE.filter((t) => props.learned.has(t.id)).length;
   const next = TOPICS.find((t) => !props.learned.has(t.id));
   return (
-    <div className="mx-auto max-w-[1300px] px-4 pb-16 sm:px-6">
+    <div className="w-full px-4 pb-16 sm:px-6 2xl:px-10">
       <section className="grid gap-8 pb-2 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(320px,0.7fr)] lg:items-center lg:gap-12">
         <div className="min-w-0">
           <p className="font-mono text-[12px] uppercase tracking-[0.22em] text-[#22d3ee]">
@@ -1312,7 +1312,7 @@ function LifecyclePage(props: { learned: Set<string>; onOpen: (id: string, step?
         ))}
       </ol>
 
-      <div className="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="mt-5 grid items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_clamp(340px,26vw,540px)]">
         <div className="min-w-0">
           <section className="stage-panel relative overflow-hidden rounded-3xl border border-[#22d3ee3d] p-6 lg:p-8" aria-live="polite">
             <div className="stage-flow" aria-hidden="true" style={{ ["--stage-color" as string]: "#22d3ee" }} />
@@ -1477,7 +1477,7 @@ function GlossaryPage(props: { learned: Set<string>; onOpen: (id: string, step?:
       {extraHits.length === 0 ? (
         <p className="mt-3 text-[15px] text-[var(--dim)]">No supporting terms match “{query}”.</p>
       ) : (
-        <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
           {extraHits.map((g) => (
             <div key={g.term} className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
               <dt className="font-mono text-[14px] font-bold text-[#22d3ee]">{g.term}</dt>
