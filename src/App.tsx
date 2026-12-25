@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TOPICS, LEVELS, LIFECYCLE, GLOSSARY_EXTRA, type Topic } from "./data";
 import { Diagram } from "./diagrams";
+import { FLOWS } from "./flows";
 
 /* ============================================================
    Introduction to AI — course player
    Shell: course sidebar · persistent animated stage · narrative rail
-   Each lesson is a step-by-step playback over one {visualActive ? "interactive — you're using it" : step === 2 ? "interactive — hover or tap to use" : "supporting visual"}
+   Each lesson is a step-by-step playback over one persistent scene.
    (the lesson's interactive diagram, mounted once per lesson).
    ============================================================ */
 
@@ -701,7 +702,7 @@ function LessonPlayer(props: {
               {props.learned && <HudChip color="#34d399">✓ LEARNED</HudChip>}
               <span className="ml-auto flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.16em] text-[var(--dim)]">
                 <span className="live-dot" style={{ background: color }} aria-hidden="true" />
-                {step === 2 ? "interactive — try it" : "supporting visual"}
+                {visualActive ? "interactive — you're using it" : step === 2 ? "interactive — hover or tap to use" : "supporting visual"}
               </span>
             </div>
 
@@ -727,6 +728,25 @@ function LessonPlayer(props: {
               {STEPS[step]!.hint}
               {step === 2 && <span className="font-bold" style={{ color }}>— the controls above are live</span>}
             </p>
+            {/* The flow: a readable map of the concept, always legible
+                even while the diagram above rests desaturated. */}
+            <div className="mt-4 rounded-2xl border border-white/[0.09] bg-white/[0.03] p-3.5 sm:p-4" aria-label={`Flow: ${t.title}`}>
+              <p className="font-mono text-[10.5px] font-bold uppercase tracking-[0.2em]" style={{ color }}>The flow</p>
+              <ol className="mt-2.5 flex flex-wrap items-stretch gap-y-2">
+                {(FLOWS[t.id] ?? []).map((f, i, arr) => (
+                  <li key={f.label} className="flex items-stretch">
+                    <div className="flex flex-col justify-center rounded-xl border px-3 py-2" style={{ borderColor: `${color}44`, background: `${color}12` }}>
+                      <span className="text-[13px] font-bold leading-tight text-white">{f.label}</span>
+                      {f.sub && <span className="mt-0.5 text-[11px] leading-tight text-[var(--dim)]">{f.sub}</span>}
+                    </div>
+                    {i < arr.length - 1 && (
+                      <span className="flex items-center px-1.5 text-[15px] font-extrabold" style={{ color }} aria-hidden="true">→</span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </div>
+
           </div>
         </section>
 
