@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  --text-4xl: 36px;
+  --text-4xl--line-height: 40px;
+  --text-5xl: 48px;
+  --text-5xl--line-height: 52px;
+  --font-sans: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #070b16;
+  --surface: #0d1526;
+  --surface2: #111c33;
+  --text: #e8f1ff;
+  --dim: #94a7c4;
+  --border: rgba(148, 167, 196, 0.18);
+  --accent: #22d3ee;
+  --on-accent: #060a14;
+  --radius: 16px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface2);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+body {
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(167, 139, 250, 0.16), transparent 60%),
+    radial-gradient(800px 480px at -10% 20%, rgba(34, 211, 238, 0.13), transparent 60%),
+    radial-gradient(700px 500px at 60% 110%, rgba(251, 113, 133, 0.08), transparent 60%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+/* chunky, touch-friendly range sliders */
+.diag-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+.diag-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(148, 167, 196, 0.28);
+}
+.diag-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -7px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #e8f1ff;
+  border: 3px solid rgba(6, 10, 20, 0.55);
+  box-shadow: 0 0 0 2px rgba(232, 241, 255, 0.35), 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+.diag-range::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(148, 167, 196, 0.28);
+}
+.diag-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #e8f1ff;
+  border: 3px solid rgba(6, 10, 20, 0.55);
+}
+
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2rem;
+  }
+}
+
+/* safe-area padding for notched phones (used by the header/footer) */
+.pt-safe { padding-top: env(safe-area-inset-top); }
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
