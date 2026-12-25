@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TOPICS, LEVELS, LIFECYCLE, GLOSSARY_EXTRA, type Topic } from "./data";
 import { Diagram } from "./diagrams";
-import { FLOWS } from "./flows";
+import { FLOW_DIAGRAMS, FlowCanvas, LIFECYCLE_FLOW } from "./flow";
 
 /* ============================================================
    Introduction to AI — course player
@@ -681,7 +681,7 @@ function LessonPlayer(props: {
       </ol>
 
       {/* stage + narrative rail */}
-      <div className="mt-4 grid flex-1 items-stretch gap-4 lg:min-h-0 xl:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] 2xl:gap-6">
+      <div className="mt-4 grid items-stretch gap-4 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] 2xl:gap-6">
         {/* ---- the stage: one persistent animated scene per lesson ---- */}
         <section
           aria-label={`Interactive scene: ${t.title}`}
@@ -690,7 +690,7 @@ function LessonPlayer(props: {
           onFocus={() => setVisualActive(true)}
           onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setVisualActive(false); }}
           onPointerDown={() => setVisualActive(true)}
-          className="stage-panel relative order-2 flex min-h-0 flex-col overflow-hidden rounded-3xl border p-4 sm:p-5 2xl:p-7"
+          className="stage-panel relative order-2 flex min-h-0 flex-col overflow-hidden rounded-3xl border p-4 sm:p-5 2xl:p-6"
           style={{ borderColor: `${color}3d` }}
         >
           <div className="stage-flow" aria-hidden="true" style={{ ["--stage-color" as string]: color }} />
@@ -702,14 +702,14 @@ function LessonPlayer(props: {
               {props.learned && <HudChip color="#34d399">✓ LEARNED</HudChip>}
               <span className="ml-auto flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.16em] text-[var(--dim)]">
                 <span className="live-dot" style={{ background: color }} aria-hidden="true" />
-                {visualActive ? "interactive — you're using it" : step === 2 ? "interactive — hover or tap to use" : "supporting visual"}
+                {visualActive ? "interactive — you're using it" : step === 2 ? "interactive — hover or tap to use" : "supporting simulator"}
               </span>
             </div>
 
             {/* Diagram is a component (never called as a function — hooks).
                 Keyed by lesson only, so its state survives step changes. */}
             <div
-              className={`step-scene mt-4 flex flex-1 flex-col justify-center rounded-2xl border bg-[#0a1120]/85 p-4 transition-all duration-500 sm:p-5 2xl:p-7 ${
+              className={`step-scene mt-3 flex flex-1 flex-col justify-center rounded-2xl border bg-[#0a1120]/85 p-4 transition-all duration-500 sm:p-5 ${
                 step === 2 ? "stage-focus" : ""
               }`}
               style={{
@@ -723,35 +723,16 @@ function LessonPlayer(props: {
               <div className="stage-zoom"><Diagram key={t.id} id={t.id} color={color} /></div>
             </div>
 
-            <p className="mt-3 flex items-center gap-2 font-mono text-[12px] text-[var(--dim)]" aria-live="polite">
+            <p className="mt-2.5 flex items-center gap-2 font-mono text-[12px] text-[var(--dim)]" aria-live="polite">
               <span style={{ color }} aria-hidden="true">▸</span>
               {STEPS[step]!.hint}
               {step === 2 && <span className="font-bold" style={{ color }}>— the controls above are live</span>}
             </p>
-            {/* The flow: a readable map of the concept, always legible
-                even while the diagram above rests desaturated. */}
-            <div className="mt-4 rounded-2xl border border-white/[0.09] bg-white/[0.03] p-3.5 sm:p-4" aria-label={`Flow: ${t.title}`}>
-              <p className="font-mono text-[10.5px] font-bold uppercase tracking-[0.2em]" style={{ color }}>The flow</p>
-              <ol className="mt-2.5 flex flex-wrap items-stretch gap-y-2">
-                {(FLOWS[t.id] ?? []).map((f, i, arr) => (
-                  <li key={f.label} className="flex items-stretch">
-                    <div className="flex flex-col justify-center rounded-xl border px-3 py-2" style={{ borderColor: `${color}44`, background: `${color}12` }}>
-                      <span className="text-[13px] font-bold leading-tight text-white">{f.label}</span>
-                      {f.sub && <span className="mt-0.5 text-[11px] leading-tight text-[var(--dim)]">{f.sub}</span>}
-                    </div>
-                    {i < arr.length - 1 && (
-                      <span className="flex items-center px-1.5 text-[15px] font-extrabold" style={{ color }} aria-hidden="true">→</span>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            </div>
-
           </div>
         </section>
 
         {/* ---- narrative rail: one idea per step ---- */}
-        <section aria-label="Lesson narrative" className="order-1 flex min-w-0 flex-col rounded-3xl border border-white/[0.12] bg-white/[0.04] p-6 sm:p-8 2xl:p-11">
+        <section aria-label="Lesson narrative" className="order-1 flex min-w-0 flex-col rounded-3xl border border-white/[0.12] bg-white/[0.04] p-5 sm:p-6 2xl:p-8">
           <div key={step} className="step-enter">
             <p className="font-mono text-[11px] uppercase tracking-[0.22em]" style={{ color }}>
               Step {step + 1} · {STEPS[step]!.label}
@@ -767,7 +748,7 @@ function LessonPlayer(props: {
           </div>
 
           {/* playback controls */}
-          <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-5 [margin-top:auto]">
+          <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-4 [margin-top:auto]">
             <button
               type="button"
               onClick={() => {
@@ -821,32 +802,40 @@ function LessonPlayer(props: {
           </div>
 
           {/* mark-as-learned shortcut, available from any step */}
-          {step < RECAP_STEP && (
-            <button
-              type="button"
-              onClick={markAndAdvance}
-              className="mt-3 text-[13px] font-semibold text-[var(--dim)] underline decoration-dotted underline-offset-4 hover:text-white"
-            >
-              Mark as learned ✓{nextTopic ? ` and jump to ${nextTopic.title}` : ""}
-            </button>
-          )}
-
-          <nav aria-label="Previous and next lesson" className="mt-5 flex items-center justify-between gap-3 text-[13.5px] font-semibold">
-            {prevTopic ? (
-              <button type="button" onClick={() => props.onOpen(prevTopic.id, 0)} className="text-left text-[var(--dim)] hover:text-white">
-                ← {prevTopic.title}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[13px] font-semibold">
+            {step < RECAP_STEP ? (
+              <button
+                type="button"
+                onClick={markAndAdvance}
+                className="text-[var(--dim)] underline decoration-dotted underline-offset-4 hover:text-white"
+              >
+                Mark as learned ✓{nextTopic ? ` and jump to ${nextTopic.title}` : ""}
               </button>
             ) : (
               <span />
             )}
-            {nextTopic && (
-              <button type="button" onClick={() => props.onOpen(nextTopic.id, 0)} className="text-right" style={{ color: levelColor(nextTopic) }}>
-                {nextTopic.title} →
-              </button>
-            )}
-          </nav>
+            <nav aria-label="Previous and next lesson" className="flex items-center gap-4">
+              {prevTopic && (
+                <button type="button" onClick={() => props.onOpen(prevTopic.id, 0)} className="text-left text-[var(--dim)] hover:text-white">
+                  ← {prevTopic.title}
+                </button>
+              )}
+              {nextTopic && (
+                <button type="button" onClick={() => props.onOpen(nextTopic.id, 0)} className="text-right" style={{ color: levelColor(nextTopic) }}>
+                  {nextTopic.title} →
+                </button>
+              )}
+            </nav>
+          </div>
         </section>
       </div>
+
+      {/* ---- full-width draw.io-style flowing concept diagram ---- */}
+      {FLOW_DIAGRAMS[t.id] && (
+        <div className="mt-4 2xl:mt-5">
+          <FlowCanvas key={`flow-${t.id}`} diagram={FLOW_DIAGRAMS[t.id]!} color={color} />
+        </div>
+      )}
 
       {/* sticky playback bar on small screens — no scrolling past the stage to step */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.1] bg-[#070b16f5] px-3 py-2.5 backdrop-blur xl:hidden">
@@ -1340,6 +1329,10 @@ function LifecyclePage(props: { learned: Set<string>; onOpen: (id: string, step?
           </li>
         ))}
       </ol>
+
+      <div className="mt-5">
+        <FlowCanvas diagram={LIFECYCLE_FLOW} color="#22d3ee" activeStage={stage} compact />
+      </div>
 
       <div className="mt-5 grid items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_clamp(340px,26vw,540px)]">
         <div className="min-w-0">

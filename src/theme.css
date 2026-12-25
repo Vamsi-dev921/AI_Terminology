@@ -180,9 +180,22 @@ aside nav::-webkit-scrollbar-thumb {
 @media (prefers-reduced-motion: reduce) {
   .stage-flow::after,
   .live-dot,
-  .step-enter {
+  .step-enter,
+  .flow-edge-active {
     animation: none;
   }
+}
+
+/* Flowing dashed connector animation for draw.io-style diagrams */
+.flow-edge-active {
+  animation: flow-dash 1.2s linear infinite;
+}
+@keyframes flow-dash {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+.flow-node:focus-visible {
+  outline: none;
 }
 
 /* Diagram stays supporting size; reading column leads */
