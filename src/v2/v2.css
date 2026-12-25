@@ -1,0 +1,265 @@
+/* =====================================================================
+   Introduction to AI — V2 "Technical Workbook" Design System
+   Warm paper light mode (default) + warm espresso dark mode.
+   Scoped strictly under `.v2-root` so V1 styles are completely untouched.
+   ===================================================================== */
+
+.v2-root {
+  --v2-paper: #f4ebe0;
+  --v2-paper-deep: #ebe0d1;
+  --v2-surface: #fbf6ef;
+  --v2-surface-alt: #f0e6d8;
+  --v2-ink: #1f1b16;
+  --v2-ink-soft: #433b32;
+  --v2-muted: #706558;
+  --v2-border: #1f1b16;
+  --v2-border-soft: rgba(31, 27, 22, 0.16);
+  --v2-grid: rgba(31, 27, 22, 0.11);
+  --v2-shadow: #1f1b16;
+
+  /* Muted tactile workbook accents */
+  --v2-sage: #2d8a61;
+  --v2-sage-bg: #d9f0e4;
+  --v2-sky: #25689e;
+  --v2-sky-bg: #d9ebf8;
+  --v2-amber: #b36a14;
+  --v2-amber-bg: #fce8cb;
+  --v2-lavender: #664ca8;
+  --v2-lavender-bg: #e9e1f8;
+  --v2-rose: #b84255;
+  --v2-rose-bg: #f9dfe4;
+  --v2-mint-cta: #7ee0b1;
+
+  --v2-sans: "Avenir Next", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --v2-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  color-scheme: light;
+  background: var(--v2-paper);
+  color: var(--v2-ink);
+  font-family: var(--v2-sans);
+}
+
+.v2-root[data-v2-theme="dark"] {
+  --v2-paper: #1f1c18;
+  --v2-paper-deep: #181612;
+  --v2-surface: #28241f;
+  --v2-surface-alt: #312c26;
+  --v2-ink: #f3ece2;
+  --v2-ink-soft: #d5cbbd;
+  --v2-muted: #9e9385;
+  --v2-border: rgba(243, 236, 226, 0.28);
+  --v2-border-soft: rgba(243, 236, 226, 0.14);
+  --v2-grid: rgba(243, 236, 226, 0.08);
+  --v2-shadow: rgba(0, 0, 0, 0.55);
+
+  --v2-sage: #5fd19d;
+  --v2-sage-bg: rgba(95, 209, 157, 0.15);
+  --v2-sky: #6cb8f2;
+  --v2-sky-bg: rgba(108, 184, 242, 0.15);
+  --v2-amber: #f0b159;
+  --v2-amber-bg: rgba(240, 177, 89, 0.15);
+  --v2-lavender: #b49ef0;
+  --v2-lavender-bg: rgba(180, 158, 240, 0.15);
+  --v2-rose: #ee8293;
+  --v2-rose-bg: rgba(238, 130, 147, 0.15);
+  --v2-mint-cta: #5fd19d;
+
+  color-scheme: dark;
+}
+
+/* Tactile pop button */
+.v2-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1.25px solid var(--v2-border);
+  border-radius: 10px;
+  background: var(--v2-surface);
+  color: var(--v2-ink);
+  font-family: var(--v2-sans);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 6px 12px;
+  box-shadow: 2px 2px 0 var(--v2-shadow);
+  transition: transform 110ms ease, box-shadow 110ms ease, background 120ms ease;
+  cursor: pointer;
+}
+.v2-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--v2-shadow);
+}
+.v2-btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--v2-shadow);
+}
+.v2-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.v2-btn-primary {
+  background: var(--v2-mint-cta);
+  color: #122119;
+  border-color: #1f1b16;
+}
+.v2-root[data-v2-theme="dark"] .v2-btn-primary {
+  border-color: #0e1712;
+  color: #0b1912;
+}
+
+.v2-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid var(--v2-border-soft);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--v2-ink-soft);
+  font-family: var(--v2-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 9px;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+.v2-btn-ghost:hover {
+  background: var(--v2-surface-alt);
+  color: var(--v2-ink);
+  border-color: var(--v2-border);
+}
+
+/* Framed workbook card */
+.v2-card {
+  background: var(--v2-surface);
+  border: 1.25px solid var(--v2-border);
+  border-radius: 14px;
+  box-shadow: 3px 3px 0 var(--v2-shadow);
+}
+
+.v2-card-soft {
+  background: var(--v2-surface);
+  border: 1px solid var(--v2-border-soft);
+  border-radius: 12px;
+}
+
+/* Metric readout chips */
+.v2-chip {
+  border: 1px solid var(--v2-border-soft);
+  border-radius: 9px;
+  background: var(--v2-surface);
+  padding: 5px 10px;
+  min-width: 82px;
+  transition: border-color 220ms ease, background 220ms ease, transform 220ms ease;
+}
+.v2-chip.is-changed {
+  border-color: var(--v2-amber);
+  background: var(--v2-amber-bg);
+  box-shadow: 1.5px 1.5px 0 var(--v2-shadow);
+  animation: v2-chip-pop 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.v2-chip.is-good {
+  border-color: var(--v2-sage);
+  background: var(--v2-sage-bg);
+}
+.v2-chip.is-bad {
+  border-color: var(--v2-rose);
+  background: var(--v2-rose-bg);
+}
+@keyframes v2-chip-pop {
+  0% { transform: scale(0.96); }
+  55% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+/* Step transition */
+.v2-step-enter {
+  animation: v2-fade-up 260ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+@keyframes v2-fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Isometric SVG animated links */
+.v2-link-flow {
+  animation: v2-dash 1.35s linear infinite;
+}
+@keyframes v2-dash {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+
+.v2-ent-enter {
+  animation: v2-ent-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+@keyframes v2-ent-in {
+  from { opacity: 0; transform: translateY(-10px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Subtle slim scrollbars inside classroom panes */
+.v2-scroll::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+.v2-scroll::-webkit-scrollbar-thumb {
+  background: var(--v2-border-soft);
+  border-radius: 999px;
+}
+.v2-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--v2-muted);
+}
+
+/* Shared V1/V2 switcher pill */
+.ui-version-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 167, 196, 0.25);
+  background: rgba(15, 23, 42, 0.55);
+  gap: 2px;
+}
+.v2-root .ui-version-switch {
+  border: 1.25px solid var(--v2-border);
+  background: var(--v2-paper-deep);
+}
+.ui-version-switch button {
+  min-height: 24px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  border: none;
+  cursor: pointer;
+  background: transparent;
+  color: #94a7c4;
+  transition: background 140ms ease, color 140ms ease;
+}
+.v2-root .ui-version-switch button {
+  color: var(--v2-muted);
+}
+.ui-version-switch button.is-active {
+  background: #22d3ee;
+  color: #060a14;
+}
+.v2-root .ui-version-switch button.is-active {
+  background: var(--v2-ink);
+  color: var(--v2-paper);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v2-link-flow,
+  .v2-ent-enter,
+  .v2-chip.is-changed,
+  .v2-step-enter {
+    animation: none;
+  }
+}

@@ -221,9 +221,9 @@ export const LEVEL1_FLOWS: Record<string, FlowDiagramDef> = {
       {
         id: "vault",
         x: 414,
-        y: 54,
+        y: 66,
         w: 142,
-        h: 92,
+        h: 86,
         kind: "storage",
         label: "Frozen Weights",
         sub: "70B numbers\n(read-only file)",

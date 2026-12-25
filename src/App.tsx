@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TOPICS, LEVELS, LIFECYCLE, GLOSSARY_EXTRA, type Topic } from "./data";
 import { Diagram } from "./diagrams";
 import { FLOW_DIAGRAMS, FlowCanvas, LIFECYCLE_FLOW } from "./flow";
+import { V2App, VersionSwitch } from "./v2/V2App";
 
 /* ============================================================
    Introduction to AI — course player
@@ -93,13 +94,33 @@ const STEPS: StepDef[] = [
 ];
 const RECAP_STEP = STEPS.length - 1;
 
+const VERSION_KEY = "introduction-to-ai:ui-version";
+
+function loadVersion(): "v1" | "v2" {
+  try {
+    return localStorage.getItem(VERSION_KEY) === "v2" ? "v2" : "v1";
+  } catch {
+    return "v1";
+  }
+}
+
 export function App() {
+  const [uiVersion, setUiVersion] = useState<"v1" | "v2">(loadVersion);
   const [view, setView] = useState<View>(() => parseHash());
   const [notice, setNotice] = useState("");
   const [progress, setProgress] = useState<Progress>(loadProgress);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const mainRef = useRef<HTMLDivElement>(null);
+
+  const switchVersion = useCallback((v: "v1" | "v2") => {
+    setUiVersion(v);
+    try {
+      localStorage.setItem(VERSION_KEY, v);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   useEffect(() => {
     const onHash = () => {
@@ -118,8 +139,9 @@ export function App() {
     }
   }, [progress]);
 
-  // Ctrl/Cmd+K search palette, anywhere
+  // Ctrl/Cmd+K search palette, anywhere (V1 only; V2 handles its own)
   useEffect(() => {
+    if (uiVersion === "v2") return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -128,7 +150,7 @@ export function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [uiVersion]);
 
   const learned = useMemo(() => new Set(progress.learned), [progress.learned]);
   const setLearned = useCallback((topicId: string, value: boolean) => {
@@ -157,9 +179,27 @@ export function App() {
   // but keep position while stepping within a lesson.
   const viewKey = view.kind === "topic" ? `topic:${view.id}` : view.kind;
   useEffect(() => {
+    if (uiVersion === "v2") return;
     mainRef.current?.scrollTo({ top: 0 });
     window.scrollTo(0, 0);
-  }, [viewKey]);
+  }, [viewKey, uiVersion]);
+
+  if (uiVersion === "v2") {
+    return (
+      <V2App
+        view={view}
+        progress={progress}
+        learned={learned}
+        onSetLearned={setLearned}
+        onSaveQuiz={saveQuiz}
+        onResetProgress={() => {
+          setProgress(EMPTY_PROGRESS);
+          setNotice("Progress reset. Fresh start!");
+        }}
+        onSwitchVersion={switchVersion}
+      />
+    );
+  }
 
   return (
     <div className="flex min-h-screen text-[var(--text)] lg:h-screen lg:overflow-hidden">
@@ -205,6 +245,7 @@ export function App() {
             <span className="ml-auto hidden shrink-0 font-mono text-[12px] text-[var(--dim)] sm:block">
               {coreLearned}/20 core · {learned.size}/29 learned
             </span>
+            <VersionSwitch version="v1" onChange={switchVersion} />
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
