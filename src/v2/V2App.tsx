@@ -231,7 +231,7 @@ export function V2App({
             AI
           </span>
           <span className="hidden text-[15px] font-extrabold tracking-tight sm:inline">
-            Introduction to AI
+            AI Inference Engineering
           </span>
           <span
             className="rounded-md border border-[var(--v2-amber)] bg-[var(--v2-amber-bg)] px-1.5 py-0.5 font-mono text-[9.5px] font-extrabold uppercase tracking-[0.1em] text-[var(--v2-amber)]"

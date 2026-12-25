@@ -239,7 +239,7 @@ export function App() {
               {activeTopic
                 ? `${LEVELS[activeTopic.level]?.name} · ${activeTopic.title}`
                 : view.kind === "home"
-                  ? "Introduction to AI · course map"
+                  ? "AI Inference Engineering · course map"
                   : view.kind}
             </span>
             <span className="ml-auto hidden shrink-0 font-mono text-[12px] text-[var(--dim)] sm:block">
@@ -1151,13 +1151,13 @@ function Home(props: {
             20 terms · 4 levels · 9 bonus lessons · step-by-step playback
           </p>
           <h1 className="mt-3 max-w-3xl text-4xl font-extrabold leading-[1.08] sm:text-5xl xl:text-6xl">
-            Introduction to{" "}
-            <span className="bg-gradient-to-r from-[#22d3ee] via-[#a78bfa] to-[#fb7185] bg-clip-text text-transparent">AI</span>
+            AI Inference{" "}
+            <span className="bg-gradient-to-r from-[#22d3ee] via-[#a78bfa] to-[#fb7185] bg-clip-text text-transparent">Engineering</span>
           </h1>
           <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-[var(--dim)] lg:text-[18px]">
-            How AI actually works, end to end — Tokens to Goodput, plus nine bonus lessons. Every lesson plays
-            step by step over a live diagram you can touch: one idea at a time, a numeric example, a check
-            question, a recap. Then score yourself out of 20.
+            How LLMs and AI models actually run in production — Tokens to Goodput, plus nine bonus lessons. Every
+            lesson plays step by step over a live diagram you can touch: one idea at a time, a numeric example, a
+            check question, and a recap. Then score yourself out of 20.
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-2.5">
             {next && (

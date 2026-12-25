@@ -1,8 +1,8 @@
-# Introduction to AI 🧠
+# AI Inference Engineering 🧠
 
-An interactive guide to how AI models actually work — not just inference, the
-whole picture: tokens, weights, latency, memory, serving tricks, and the
-frontier research, in plain English.
+An interactive guide to how AI models actually run in production — tokens,
+weights, latency, memory, serving systems, and frontier inference
+optimizations, in plain English.
 
 **29 lessons · 4 levels · 9 bonus lessons · a 20-point self-score quiz**
 
