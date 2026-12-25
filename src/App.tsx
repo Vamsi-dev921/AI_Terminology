@@ -1,10 +1,17 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TOPICS, LEVELS, LIFECYCLE, GLOSSARY_EXTRA, type Topic } from "./data";
 import { Diagram } from "./diagrams";
 
+/* ============================================================
+   Introduction to AI — course player
+   Shell: course sidebar · persistent animated stage · narrative rail
+   Each lesson is a step-by-step playback over one live scene
+   (the lesson's interactive diagram, mounted once per lesson).
+   ============================================================ */
+
 type View =
   | { kind: "home" }
-  | { kind: "topic"; id: string }
+  | { kind: "topic"; id: string; step: number }
   | { kind: "lifecycle" }
   | { kind: "glossary" }
   | { kind: "quiz" };
@@ -12,20 +19,13 @@ type View =
 const TOPIC_MAP = new Map(TOPICS.map((t) => [t.id, t]));
 const CORE = TOPICS.filter((t) => t.level <= 4);
 const levelColor = (t: Topic) => LEVELS[t.level]?.color ?? "#22d3ee";
-
-// Progress lives in the browser: learned lessons + quiz record survive reloads
-// on this device, no account or server needed.
 const STORAGE_KEY = "introduction-to-ai:progress:v1";
 
 interface Progress {
   learned: string[];
   quiz: { bestScore: number; lastScore: number; attempts: number };
 }
-
-const EMPTY_PROGRESS: Progress = {
-  learned: [],
-  quiz: { bestScore: 0, lastScore: 0, attempts: 0 },
-};
+const EMPTY_PROGRESS: Progress = { learned: [], quiz: { bestScore: 0, lastScore: 0, attempts: 0 } };
 
 function loadProgress(): Progress {
   try {
@@ -45,10 +45,69 @@ function loadProgress(): Progress {
   }
 }
 
+/* ---------------- hash routing: #/lesson/<id>/<step> ---------------- */
+
+function parseHash(): View {
+  const h = window.location.hash.replace(/^#\/?/, "");
+  const parts = h.split("/").filter(Boolean);
+  if (parts[0] === "lesson" && parts[1] && TOPIC_MAP.has(parts[1])) {
+    const step = Math.max(0, Math.min(STEPS.length - 1, parseInt(parts[2] ?? "0", 10) || 0));
+    return { kind: "topic", id: parts[1], step };
+  }
+  if (parts[0] === "lifecycle") return { kind: "lifecycle" };
+  if (parts[0] === "glossary") return { kind: "glossary" };
+  if (parts[0] === "quiz") return { kind: "quiz" };
+  return { kind: "home" };
+}
+
+function go(view: View) {
+  const hash =
+    view.kind === "topic"
+      ? `#/lesson/${view.id}/${view.step}`
+      : view.kind === "home"
+        ? "#/"
+        : `#/${view.kind}`;
+  if (window.location.hash === hash) window.dispatchEvent(new HashChangeEvent("hashchange"));
+  else window.location.hash = hash;
+}
+
+/* ---------------- lesson step model ----------------
+   One idea per step. Content is derived from the lesson data,
+   so every lesson gets the same playback rhythm:
+   idea → mechanism → play → numbers → trade-offs → check → recap */
+
+interface StepDef {
+  key: string;
+  label: string;
+  hint: string; // stage HUD caption while this step is active
+}
+const STEPS: StepDef[] = [
+  { key: "idea", label: "The idea", hint: "watch the scene — this is the whole concept in one picture" },
+  { key: "how", label: "How it works", hint: "the mechanism behind the picture" },
+  { key: "play", label: "Play with it", hint: "your turn — drag, tap, break it" },
+  { key: "numbers", label: "By the numbers", hint: "one concrete calculation to anchor it" },
+  { key: "tradeoffs", label: "Trade-offs", hint: "what you gain, what you pay" },
+  { key: "check", label: "Check yourself", hint: "one question before the recap" },
+  { key: "recap", label: "Recap", hint: "the idea, compressed" },
+];
+const RECAP_STEP = STEPS.length - 1;
+
 export function App() {
-  const [view, setView] = useState<View>({ kind: "home" });
+  const [view, setView] = useState<View>(() => parseHash());
   const [notice, setNotice] = useState("");
   const [progress, setProgress] = useState<Progress>(loadProgress);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const mainRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onHash = () => {
+      setView(parseHash());
+      setSidebarOpen(false);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   useEffect(() => {
     try {
@@ -58,16 +117,27 @@ export function App() {
     }
   }, [progress]);
 
-  const learned = useMemo(() => new Set(progress.learned), [progress.learned]);
-  const quiz = progress.quiz;
+  // Ctrl/Cmd+K search palette, anywhere
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
-  const setLearned = (topicId: string, value: boolean) =>
+  const learned = useMemo(() => new Set(progress.learned), [progress.learned]);
+  const setLearned = useCallback((topicId: string, value: boolean) => {
     setProgress((prev) => ({
       ...prev,
       learned: value
         ? [...new Set([...prev.learned, topicId])]
         : prev.learned.filter((id) => id !== topicId),
     }));
+  }, []);
   const saveQuiz = (score: number) =>
     setProgress((prev) => ({
       ...prev,
@@ -77,149 +147,979 @@ export function App() {
         attempts: prev.quiz.attempts + 1,
       },
     }));
-  const resetProgress = () => {
-    setProgress(EMPTY_PROGRESS);
-    setNotice("Progress reset. Fresh start!");
-  };
 
-  useLayoutEffect(() => {
-    window.scrollTo(0, 0);
-  }, [view]);
-
-  const openTopic = (id: string) => setView({ kind: "topic", id });
+  const openTopic = useCallback((id: string, step = 0) => go({ kind: "topic", id, step }), []);
   const coreLearned = CORE.filter((t) => learned.has(t.id)).length;
+  const activeTopic = view.kind === "topic" ? TOPIC_MAP.get(view.id) : undefined;
+
+  // Scroll the content column (not the page) back to top on view change,
+  // but keep position while stepping within a lesson.
+  const viewKey = view.kind === "topic" ? `topic:${view.id}` : view.kind;
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+    window.scrollTo(0, 0);
+  }, [viewKey]);
 
   return (
-    <div className="min-h-screen text-[var(--text)]">
-      <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#070b16f2] pt-safe">
-        <nav aria-label="Guide sections" className="mx-auto grid w-full max-w-[1760px] grid-cols-4 items-center gap-1.5 px-3 py-2.5 sm:flex sm:px-6 lg:px-10 lg:py-3.5 2xl:px-16">
-          <NavButton active={view.kind === "home" || view.kind === "topic"} onClick={() => setView({ kind: "home" })} label="🗺️ Map" />
-          <NavButton active={view.kind === "lifecycle"} onClick={() => setView({ kind: "lifecycle" })} label="🔄 Lifecycle" />
-          <NavButton active={view.kind === "glossary"} onClick={() => setView({ kind: "glossary" })} label="🔍 Glossary" />
-          <NavButton active={view.kind === "quiz"} onClick={() => setView({ kind: "quiz" })} label="🏆 Quiz /20" />
-          <span className="ml-auto hidden shrink-0 font-mono text-[12px] text-[var(--dim)] sm:block lg:text-[13px]">
-            {coreLearned}/20 core · {learned.size}/29 total learned
-          </span>
-        </nav>
-        <div className="h-[3px] bg-white/[0.06]">
-          <div
-            className="h-full bg-gradient-to-r from-[#22d3ee] via-[#a78bfa] to-[#fb7185] transition-all duration-500"
-            style={{ width: `${(learned.size / TOPICS.length) * 100}%` }}
-          />
-        </div>
-      </header>
+    <div className="flex min-h-screen text-[var(--text)] lg:h-screen lg:overflow-hidden">
+      {/* mobile scrim */}
+      {sidebarOpen && (
+        <button
+          type="button"
+          aria-label="Close course menu"
+          className="fixed inset-0 z-40 bg-black/60 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
 
-      <main className="mx-auto w-full max-w-[1760px] px-4 pb-16 sm:px-6 lg:px-10 lg:pb-24 2xl:px-16">
-        {notice && (
-          <div role="status" className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-[#fbbf2455] bg-[#fbbf2414] px-4 py-2.5 text-[14px]">
-            <span>{notice}</span>
-            <button type="button" aria-label="Dismiss notice" className="shrink-0 px-2 font-bold" onClick={() => setNotice("")}>
-              ✕
+      <Sidebar
+        view={view}
+        learned={learned}
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        onOpenTopic={openTopic}
+        onSearch={() => setPaletteOpen(true)}
+        coreLearned={coreLearned}
+      />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* top bar */}
+        <header className="sticky top-0 z-30 border-b border-white/[0.07] bg-[#070b16f2] pt-safe backdrop-blur lg:static">
+          <div className="flex items-center gap-2 px-3 py-2.5 sm:px-5">
+            <button
+              type="button"
+              className="rounded-lg bg-white/10 px-3 py-2 text-[14px] font-bold lg:hidden"
+              aria-label="Open course menu"
+              onClick={() => setSidebarOpen(true)}
+            >
+              ☰ Lessons
+            </button>
+            <span className="min-w-0 truncate font-mono text-[12px] uppercase tracking-[0.18em] text-[var(--dim)]">
+              {activeTopic
+                ? `${LEVELS[activeTopic.level]?.name} · ${activeTopic.title}`
+                : view.kind === "home"
+                  ? "Introduction to AI · course map"
+                  : view.kind}
+            </span>
+            <span className="ml-auto hidden shrink-0 font-mono text-[12px] text-[var(--dim)] sm:block">
+              {coreLearned}/20 core · {learned.size}/29 learned
+            </span>
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="shrink-0 rounded-lg border border-white/10 bg-white/[0.06] px-3 py-2 font-mono text-[12px] text-[var(--dim)] hover:text-white"
+              aria-label="Search lessons (Ctrl+K)"
+            >
+              ⌕ Search <span className="ml-1 rounded border border-white/15 px-1">⌃K</span>
             </button>
           </div>
-        )}
+          <div className="h-[3px] bg-white/[0.06]">
+            <div
+              className="h-full bg-gradient-to-r from-[#22d3ee] via-[#a78bfa] to-[#fb7185] transition-all duration-500"
+              style={{ width: `${(learned.size / TOPICS.length) * 100}%` }}
+            />
+          </div>
+        </header>
 
-        {view.kind === "home" && (
-          <Home
-            learned={learned}
-            quizBest={quiz.bestScore}
-            quizAttempts={quiz.attempts}
-            onOpen={openTopic}
-            onQuiz={() => setView({ kind: "quiz" })}
-            onLifecycle={() => setView({ kind: "lifecycle" })}
-            onReset={resetProgress}
-            resetting={false}
-          />
-        )}
-        {view.kind === "topic" && (
-          <TopicPage
-            topic={TOPIC_MAP.get(view.id) ?? TOPICS[0]!}
-            learned={learned.has(view.id)}
-            saving={false}
-            onToggleLearned={(t, v) => setLearned(t.id, v)}
-            onOpen={openTopic}
-            onBack={() => setView({ kind: "home" })}
-          />
-        )}
-        {view.kind === "lifecycle" && <LifecyclePage learned={learned} onOpen={openTopic} />}
-        {view.kind === "glossary" && <GlossaryPage learned={learned} onOpen={openTopic} />}
-        {view.kind === "quiz" && (
-          <QuizPage best={quiz.bestScore} attempts={quiz.attempts} onSave={saveQuiz} onOpen={openTopic} />
-        )}
-      </main>
-      <div className="pb-safe" />
+        <div ref={mainRef} className="min-w-0 flex-1 lg:overflow-y-auto">
+          {notice && (
+            <div role="status" className="mx-4 mt-4 flex items-center justify-between gap-3 rounded-xl border border-[#fbbf2455] bg-[#fbbf2414] px-4 py-2.5 text-[14px]">
+              <span>{notice}</span>
+              <button type="button" aria-label="Dismiss notice" className="shrink-0 px-2 font-bold" onClick={() => setNotice("")}>
+                ✕
+              </button>
+            </div>
+          )}
+
+          {view.kind === "home" && (
+            <Home
+              learned={learned}
+              quizBest={progress.quiz.bestScore}
+              quizAttempts={progress.quiz.attempts}
+              onOpen={openTopic}
+              onReset={() => {
+                setProgress(EMPTY_PROGRESS);
+                setNotice("Progress reset. Fresh start!");
+              }}
+            />
+          )}
+          {view.kind === "topic" && activeTopic && (
+            <LessonPlayer
+              key={activeTopic.id}
+              topic={activeTopic}
+              step={view.step}
+              learned={learned.has(activeTopic.id)}
+              onStep={(s) => go({ kind: "topic", id: activeTopic.id, step: s })}
+              onOpen={openTopic}
+              onSetLearned={setLearned}
+              paletteOpen={paletteOpen}
+            />
+          )}
+          {view.kind === "lifecycle" && (
+            <div className="mx-auto max-w-[1200px] px-4 pb-16 sm:px-6">
+              <LifecyclePage learned={learned} onOpen={openTopic} />
+            </div>
+          )}
+          {view.kind === "glossary" && (
+            <div className="mx-auto max-w-[1200px] px-4 pb-16 sm:px-6">
+              <GlossaryPage learned={learned} onOpen={openTopic} />
+            </div>
+          )}
+          {view.kind === "quiz" && (
+            <div className="mx-auto max-w-[1100px] px-4 pb-16 sm:px-6">
+              <QuizPage
+                best={progress.quiz.bestScore}
+                attempts={progress.quiz.attempts}
+                onSave={saveQuiz}
+                onOpen={openTopic}
+                learned={learned}
+              />
+            </div>
+          )}
+          <div className="pb-safe" />
+        </div>
+      </div>
+
+      {paletteOpen && (
+        <SearchPalette
+          learned={learned}
+          onClose={() => setPaletteOpen(false)}
+          onOpen={(id) => {
+            setPaletteOpen(false);
+            openTopic(id);
+          }}
+        />
+      )}
     </div>
   );
 }
 
-function NavButton(props: { active: boolean; onClick: () => void; label: string }) {
-  return (
+/* ---------------- sidebar: the course ---------------- */
+
+function Sidebar(props: {
+  view: View;
+  learned: Set<string>;
+  open: boolean;
+  onClose: () => void;
+  onOpenTopic: (id: string) => void;
+  onSearch: () => void;
+  coreLearned: number;
+}) {
+  const activeId = props.view.kind === "topic" ? props.view.id : null;
+  const activeLevel = activeId ? TOPIC_MAP.get(activeId)?.level : undefined;
+  const [expanded, setExpanded] = useState<Record<number, boolean>>({ 1: true });
+  // Always keep the active lesson's module open
+  useEffect(() => {
+    if (activeLevel) setExpanded((e) => ({ ...e, [activeLevel]: true }));
+  }, [activeLevel]);
+
+  const navItem = (kind: View["kind"], label: string) => (
     <button
       type="button"
-      aria-pressed={props.active}
-      onClick={props.onClick}
-      className="shrink-0 whitespace-nowrap rounded-full px-1.5 py-2 text-[12.5px] font-semibold transition-colors sm:px-3.5 sm:text-[14px] lg:px-5 lg:py-2.5 lg:text-[15px]"
-      style={
-        props.active
-          ? { background: "linear-gradient(120deg,#22d3ee,#a78bfa)", color: "#060a14" }
-          : { background: "rgba(148,167,196,0.13)", color: "var(--text)" }
-      }
+      aria-pressed={props.view.kind === kind}
+      onClick={() => go({ kind } as View)}
+      className={`w-full rounded-lg px-3 py-2 text-left text-[13.5px] font-semibold transition-colors ${
+        props.view.kind === kind ? "bg-white/[0.12] text-white" : "text-[var(--dim)] hover:bg-white/[0.06] hover:text-white"
+      }`}
     >
-      {props.label}
+      {label}
     </button>
+  );
+
+  return (
+    <aside
+      aria-label="Course lessons"
+      className={`fixed inset-y-0 left-0 z-50 flex w-[300px] shrink-0 flex-col border-r border-white/[0.08] bg-[#0a101f] transition-transform duration-300 lg:static lg:z-auto lg:translate-x-0 ${
+        props.open ? "translate-x-0" : "-translate-x-full"
+      }`}
+    >
+      <div className="flex items-start gap-2 px-4 pb-3 pt-5">
+        <div className="min-w-0">
+          <button type="button" onClick={() => go({ kind: "home" })} className="text-left">
+            <span className="block font-mono text-[10.5px] uppercase tracking-[0.24em] text-[#22d3ee]">
+              Interactive course
+            </span>
+            <span className="mt-1 block text-[19px] font-extrabold leading-tight">
+              Introduction to{" "}
+              <span className="bg-gradient-to-r from-[#22d3ee] via-[#a78bfa] to-[#fb7185] bg-clip-text text-transparent">AI</span>
+            </span>
+          </button>
+          <p className="mt-1 text-[12px] leading-snug text-[var(--dim)]">How models actually run — 29 playable lessons.</p>
+        </div>
+        <button type="button" aria-label="Close course menu" onClick={props.onClose} className="ml-auto rounded-lg bg-white/10 px-2.5 py-1.5 lg:hidden">
+          ✕
+        </button>
+      </div>
+
+      <div className="space-y-1 px-3 pb-2">
+        {navItem("home", "🗺️  Course map")}
+        {navItem("lifecycle", "🔄  One prompt's journey")}
+        {navItem("glossary", "🔍  Glossary")}
+        {navItem("quiz", "🏆  Quiz /20")}
+        <button
+          type="button"
+          onClick={props.onSearch}
+          className="w-full rounded-lg px-3 py-2 text-left text-[13.5px] font-semibold text-[var(--dim)] hover:bg-white/[0.06] hover:text-white"
+        >
+          ⌕  Search lessons <span className="float-right font-mono text-[11px]">⌃K</span>
+        </button>
+      </div>
+
+      <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-4" aria-label="Modules">
+        {[1, 2, 3, 4, 5].map((level) => {
+          const meta = LEVELS[level]!;
+          const topics = TOPICS.filter((t) => t.level === level);
+          const done = topics.filter((t) => props.learned.has(t.id)).length;
+          const isOpen = !!expanded[level];
+          return (
+            <section key={level} className="mt-3">
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() => setExpanded((e) => ({ ...e, [level]: !e[level] }))}
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-white/[0.05]"
+              >
+                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: meta.color }} aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-extrabold" style={{ color: meta.color }}>
+                    {meta.name}
+                  </span>
+                  <span className="block truncate text-[11px] text-[var(--dim)]">{meta.sub}</span>
+                </span>
+                <span className="shrink-0 font-mono text-[11px] text-[var(--dim)]">
+                  {done}/{topics.length}
+                </span>
+                <span className={`shrink-0 text-[11px] text-[var(--dim)] transition-transform ${isOpen ? "rotate-90" : ""}`} aria-hidden="true">
+                  ▸
+                </span>
+              </button>
+              <div className="mx-2 mt-1 h-1 overflow-hidden rounded-full bg-white/[0.07]">
+                <div className="h-full rounded-full transition-all duration-500" style={{ width: `${(done / topics.length) * 100}%`, background: meta.color }} />
+              </div>
+              {isOpen && (
+                <ol className="mt-1.5 space-y-0.5">
+                  {topics.map((t) => {
+                    const isActive = t.id === activeId;
+                    const isDone = props.learned.has(t.id);
+                    return (
+                      <li key={t.id}>
+                        <button
+                          type="button"
+                          aria-current={isActive ? "page" : undefined}
+                          onClick={() => props.onOpenTopic(t.id)}
+                          className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors ${
+                            isActive ? "bg-white/[0.11]" : "hover:bg-white/[0.05]"
+                          }`}
+                          style={isActive ? { boxShadow: `inset 3px 0 0 ${meta.color}` } : undefined}
+                        >
+                          <span
+                            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold"
+                            style={
+                              isDone
+                                ? { background: meta.color, color: "#060a14" }
+                                : { background: "rgba(148,167,196,0.16)", color: "var(--dim)" }
+                            }
+                            aria-hidden="true"
+                          >
+                            {isDone ? "✓" : t.level === 5 ? "★" : t.num}
+                          </span>
+                          <span className={`min-w-0 flex-1 truncate text-[13.5px] ${isActive ? "font-bold text-white" : "font-medium"}`}>
+                            {t.title}
+                          </span>
+                          <span className="shrink-0 font-mono text-[10.5px] text-[var(--dim)]">{t.mins}m</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </section>
+          );
+        })}
+      </nav>
+
+      {/* progress pinned to the bottom of the course rail */}
+      <div className="border-t border-white/[0.08] px-4 py-3.5">
+        <div className="flex items-baseline justify-between font-mono text-[11.5px] text-[var(--dim)]">
+          <span>COURSE PROGRESS</span>
+          <span className="text-white">
+            {props.learned.size}/29 · {Math.round((props.learned.size / TOPICS.length) * 100)}%
+          </span>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/[0.08]">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#22d3ee] via-[#a78bfa] to-[#fb7185] transition-all duration-500"
+            style={{ width: `${(props.learned.size / TOPICS.length) * 100}%` }}
+          />
+        </div>
+        <p className="mt-2 font-mono text-[11px] text-[var(--dim)]">
+          {props.coreLearned}/20 core terms · progress saved in this browser
+        </p>
+      </div>
+    </aside>
   );
 }
 
-/* ---------------- Home / level map ---------------- */
+/* ---------------- search palette (Ctrl+K) ---------------- */
+
+function SearchPalette(props: { learned: Set<string>; onClose: () => void; onOpen: (id: string) => void }) {
+  const [query, setQuery] = useState("");
+  const [cursor, setCursor] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => inputRef.current?.focus(), []);
+
+  const q = query.trim().toLowerCase();
+  const hits = TOPICS.filter(
+    (t) => !q || t.title.toLowerCase().includes(q) || t.tagline.toLowerCase().includes(q),
+  ).slice(0, 9);
+  const terms = q
+    ? GLOSSARY_EXTRA.filter((g) => g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q)).slice(0, 3)
+    : [];
+
+  useEffect(() => setCursor(0), [query]);
+
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") props.onClose();
+    else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setCursor((c) => Math.min(hits.length - 1, c + 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setCursor((c) => Math.max(0, c - 1));
+    } else if (e.key === "Enter" && hits[cursor]) {
+      props.onOpen(hits[cursor].id);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/70 px-4 pt-[10vh]" role="dialog" aria-modal="true" aria-label="Search lessons">
+      <button type="button" aria-label="Close search" className="absolute inset-0 cursor-default" onClick={props.onClose} />
+      <div className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-white/[0.14] bg-[#0d1526] shadow-2xl">
+        <input
+          ref={inputRef}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={onKey}
+          placeholder="Search 29 lessons — try “cache”, “latency”, “MoE”…"
+          aria-label="Search lessons"
+          className="w-full border-b border-white/[0.09] bg-transparent px-5 py-4 text-[16px] outline-none placeholder:text-[var(--dim)]"
+        />
+        <div className="max-h-[50vh] overflow-y-auto p-2">
+          {hits.length === 0 && <p className="px-3 py-4 text-[14px] text-[var(--dim)]">No lessons match “{query}”.</p>}
+          {hits.map((t, i) => (
+            <button
+              key={t.id}
+              type="button"
+              onMouseEnter={() => setCursor(i)}
+              onClick={() => props.onOpen(t.id)}
+              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left ${i === cursor ? "bg-white/[0.1]" : ""}`}
+            >
+              <span
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold text-[#060a14]"
+                style={{ background: levelColor(t) }}
+              >
+                {props.learned.has(t.id) ? "✓" : t.level === 5 ? "★" : t.num}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-[15px] font-bold">{t.title}</span>
+                <span className="block truncate text-[12.5px] text-[var(--dim)]">{t.tagline}</span>
+              </span>
+              <span className="ml-auto shrink-0 font-mono text-[11px] text-[var(--dim)]">{LEVELS[t.level]?.name.split("·")[0]}</span>
+            </button>
+          ))}
+          {terms.map((g) => (
+            <div key={g.term} className="rounded-xl px-3 py-2.5">
+              <span className="text-[14px] font-bold text-[#22d3ee]">{g.term}</span>
+              <span className="block text-[12.5px] leading-snug text-[var(--dim)]">{g.def}</span>
+            </div>
+          ))}
+        </div>
+        <div className="border-t border-white/[0.08] px-4 py-2 font-mono text-[11px] text-[var(--dim)]">
+          ↑↓ navigate · ↵ open · esc close
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- lesson player: stage + narrative rail ---------------- */
+
+function LessonPlayer(props: {
+  topic: Topic;
+  step: number;
+  learned: boolean;
+  onStep: (s: number) => void;
+  onOpen: (id: string, step?: number) => void;
+  onSetLearned: (id: string, v: boolean) => void;
+  paletteOpen: boolean;
+}) {
+  const t = props.topic;
+  const color = levelColor(t);
+  const step = Math.max(0, Math.min(RECAP_STEP, props.step));
+  const idx = TOPICS.findIndex((x) => x.id === t.id);
+  const prevTopic = idx > 0 ? TOPICS[idx - 1] : undefined;
+  const nextTopic = idx < TOPICS.length - 1 ? TOPICS[idx + 1] : undefined;
+  const [playing, setPlaying] = useState(false);
+
+  // Completion on arrival at the recap — walking the lesson to its end counts.
+  const { onSetLearned } = props;
+  useEffect(() => {
+    if (step === RECAP_STEP) onSetLearned(t.id, true);
+  }, [step, t.id, onSetLearned]);
+
+  const next = useCallback(() => {
+    if (step < RECAP_STEP) props.onStep(step + 1);
+    else if (nextTopic) props.onOpen(nextTopic.id, 0);
+  }, [step, nextTopic, props]);
+  const back = useCallback(() => {
+    if (step > 0) props.onStep(step - 1);
+    else if (prevTopic) props.onOpen(prevTopic.id, RECAP_STEP);
+  }, [step, prevTopic, props]);
+
+  // Autoplay: advance a step every few seconds, stop at the recap.
+  useEffect(() => {
+    if (!playing) return;
+    if (step >= RECAP_STEP) {
+      setPlaying(false);
+      return;
+    }
+    const timer = setTimeout(() => props.onStep(step + 1), 6500);
+    return () => clearTimeout(timer);
+  }, [playing, step, props]);
+
+  // Arrow-key playback (not while typing or searching)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (props.paletteOpen || e.metaKey || e.ctrlKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        setPlaying(false);
+        next();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        setPlaying(false);
+        back();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [next, back, props.paletteOpen]);
+
+  const markAndAdvance = () => {
+    props.onSetLearned(t.id, true);
+    if (nextTopic) props.onOpen(nextTopic.id, 0);
+    else props.onStep(RECAP_STEP);
+  };
+
+  return (
+    <article className="mx-auto max-w-[1500px] px-3 pb-10 pt-4 sm:px-5 lg:pt-6">
+      {/* lesson header */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="rounded-full px-3 py-1 font-mono text-[11.5px] font-bold text-[#060a14]" style={{ background: color }}>
+          {LEVELS[t.level]?.name}
+        </span>
+        <span className="font-mono text-[12px] text-[var(--dim)]">
+          {t.level === 5 ? `Bonus ${t.num} of 9` : `Term ${t.num} of 20`} · ~{t.mins} min · step {step + 1} of {STEPS.length}
+        </span>
+        {props.learned && (
+          <span className="font-mono text-[12px] font-bold" style={{ color }}>
+            ✓ learned
+          </span>
+        )}
+        <span className="ml-auto hidden font-mono text-[11px] text-[var(--dim)] md:block">← → arrow keys step through</span>
+      </div>
+      <h1 className="mt-2.5 text-[30px] font-extrabold leading-[1.1] sm:text-4xl xl:text-[44px]">{t.title}</h1>
+      <p className="mt-1.5 max-w-3xl text-[15.5px] text-[var(--dim)] sm:text-[17px]">{t.tagline}</p>
+
+      {/* numbered step timeline */}
+      <ol className="mt-5 flex items-stretch gap-1.5" aria-label="Lesson steps">
+        {STEPS.map((s, i) => {
+          const state = i === step ? "active" : i < step ? "done" : "todo";
+          return (
+            <li key={s.key} className="min-w-0 flex-1">
+              <button
+                type="button"
+                aria-current={i === step ? "step" : undefined}
+                aria-label={`Step ${i + 1}: ${s.label}`}
+                onClick={() => {
+                  setPlaying(false);
+                  props.onStep(i);
+                }}
+                className="group w-full rounded-xl border px-1.5 py-2 text-center transition-all sm:px-2"
+                style={{
+                  borderColor: state === "active" ? color : "rgba(148,167,196,0.16)",
+                  background: state === "active" ? `${color}22` : state === "done" ? "rgba(52,211,153,0.1)" : "rgba(255,255,255,0.02)",
+                }}
+              >
+                <span
+                  className="mx-auto flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11.5px] font-extrabold"
+                  style={
+                    state === "active"
+                      ? { background: color, color: "#060a14" }
+                      : state === "done"
+                        ? { background: "#34d399", color: "#060a14" }
+                        : { background: "rgba(148,167,196,0.18)", color: "var(--dim)" }
+                  }
+                >
+                  {state === "done" ? "✓" : i + 1}
+                </span>
+                <span
+                  className={`mt-1 hidden truncate text-[11px] font-semibold sm:block ${
+                    state === "active" ? "text-white" : "text-[var(--dim)]"
+                  }`}
+                >
+                  {s.label}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+
+      {/* stage + narrative rail */}
+      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(340px,0.75fr)]">
+        {/* ---- the stage: one persistent animated scene per lesson ---- */}
+        <section
+          aria-label={`Interactive scene: ${t.title}`}
+          className="stage-panel relative overflow-hidden rounded-3xl border p-4 sm:p-6"
+          style={{ borderColor: `${color}3d` }}
+        >
+          <div className="stage-flow" aria-hidden="true" style={{ ["--stage-color" as string]: color }} />
+          <div className="relative">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <HudChip color={color}>{t.level === 5 ? `BONUS ${t.num}` : `TERM ${t.num}/20`}</HudChip>
+              <HudChip>STEP {step + 1}/{STEPS.length} · {STEPS[step]!.label.toUpperCase()}</HudChip>
+              <HudChip>~{t.mins} MIN</HudChip>
+              {props.learned && <HudChip color="#34d399">✓ LEARNED</HudChip>}
+              <span className="ml-auto flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.16em] text-[var(--dim)]">
+                <span className="live-dot" style={{ background: color }} aria-hidden="true" />
+                live scene
+              </span>
+            </div>
+
+            {/* Diagram is a component (never called as a function — hooks).
+                Keyed by lesson only, so its state survives step changes. */}
+            <div
+              className={`step-scene mt-4 rounded-2xl border bg-[#0a1120]/85 p-4 transition-shadow duration-500 sm:p-5 ${
+                step === 2 ? "stage-focus" : ""
+              }`}
+              style={{
+                borderColor: step === 2 ? `${color}88` : "rgba(148,167,196,0.14)",
+                ["--stage-color" as string]: color,
+              }}
+            >
+              <Diagram key={t.id} id={t.id} color={color} />
+            </div>
+
+            <p className="mt-3 flex items-center gap-2 font-mono text-[12px] text-[var(--dim)]" aria-live="polite">
+              <span style={{ color }} aria-hidden="true">▸</span>
+              {STEPS[step]!.hint}
+              {step === 2 && <span className="font-bold" style={{ color }}>— the controls above are live</span>}
+            </p>
+          </div>
+        </section>
+
+        {/* ---- narrative rail: one idea per step ---- */}
+        <section aria-label="Lesson narrative" className="min-w-0 rounded-3xl border border-white/[0.09] bg-white/[0.025] p-5 sm:p-6 xl:sticky xl:top-4">
+          <div key={step} className="step-enter">
+            <p className="font-mono text-[11px] uppercase tracking-[0.22em]" style={{ color }}>
+              Step {step + 1} · {STEPS[step]!.label}
+            </p>
+            <StepBody
+              topic={t}
+              step={step}
+              color={color}
+              learned={props.learned}
+              onOpen={props.onOpen}
+              onUnmark={() => props.onSetLearned(t.id, false)}
+            />
+          </div>
+
+          {/* playback controls */}
+          <div className="mt-7 flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-5">
+            <button
+              type="button"
+              onClick={() => {
+                setPlaying(false);
+                back();
+              }}
+              disabled={step === 0 && !prevTopic}
+              className="rounded-full bg-white/10 px-4 py-2.5 text-[14px] font-semibold disabled:opacity-35"
+            >
+              ← Back
+            </button>
+            <button
+              type="button"
+              onClick={() => setPlaying((p) => !p)}
+              aria-pressed={playing}
+              aria-label={playing ? "Pause autoplay" : "Autoplay steps"}
+              className="rounded-full bg-white/10 px-4 py-2.5 text-[14px] font-semibold"
+            >
+              {playing ? "⏸ Pause" : "▶ Autoplay"}
+            </button>
+            {step < RECAP_STEP ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setPlaying(false);
+                  next();
+                }}
+                className="ml-auto rounded-full px-6 py-2.5 text-[15px] font-extrabold text-[#060a14] transition-transform active:scale-[0.98]"
+                style={{ background: color }}
+              >
+                Next: {STEPS[step + 1]!.label} →
+              </button>
+            ) : nextTopic ? (
+              <button
+                type="button"
+                onClick={markAndAdvance}
+                className="ml-auto rounded-full px-6 py-2.5 text-[15px] font-extrabold text-[#060a14] transition-transform active:scale-[0.98]"
+                style={{ background: levelColor(nextTopic) }}
+              >
+                ✓ Learned — next: {nextTopic.title} →
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => go({ kind: "quiz" })}
+                className="ml-auto rounded-full bg-gradient-to-r from-[#fbbf24] to-[#fb7185] px-6 py-2.5 text-[15px] font-extrabold text-[#060a14]"
+              >
+                🏆 Finish with the quiz →
+              </button>
+            )}
+          </div>
+
+          {/* mark-as-learned shortcut, available from any step */}
+          {step < RECAP_STEP && (
+            <button
+              type="button"
+              onClick={markAndAdvance}
+              className="mt-3 text-[13px] font-semibold text-[var(--dim)] underline decoration-dotted underline-offset-4 hover:text-white"
+            >
+              Mark as learned ✓{nextTopic ? ` and jump to ${nextTopic.title}` : ""}
+            </button>
+          )}
+
+          <nav aria-label="Previous and next lesson" className="mt-5 flex items-center justify-between gap-3 text-[13.5px] font-semibold">
+            {prevTopic ? (
+              <button type="button" onClick={() => props.onOpen(prevTopic.id, 0)} className="text-left text-[var(--dim)] hover:text-white">
+                ← {prevTopic.title}
+              </button>
+            ) : (
+              <span />
+            )}
+            {nextTopic && (
+              <button type="button" onClick={() => props.onOpen(nextTopic.id, 0)} className="text-right" style={{ color: levelColor(nextTopic) }}>
+                {nextTopic.title} →
+              </button>
+            )}
+          </nav>
+        </section>
+      </div>
+
+      {/* sticky playback bar on small screens — no scrolling past the stage to step */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.1] bg-[#070b16f5] px-3 py-2.5 backdrop-blur xl:hidden">
+        <div className="mx-auto flex max-w-[1500px] items-center gap-2">
+          <button
+            type="button"
+            onClick={() => { setPlaying(false); back(); }}
+            disabled={step === 0 && !prevTopic}
+            className="rounded-full bg-white/10 px-4 py-2.5 text-[14px] font-semibold disabled:opacity-35"
+          >
+            ← Back
+          </button>
+          <span className="min-w-0 flex-1 truncate text-center font-mono text-[11.5px] text-[var(--dim)]">
+            {step + 1}/{STEPS.length} · {STEPS[step]!.label}
+          </span>
+          {step < RECAP_STEP ? (
+            <button
+              type="button"
+              onClick={() => { setPlaying(false); next(); }}
+              className="rounded-full px-5 py-2.5 text-[14.5px] font-extrabold text-[#060a14]"
+              style={{ background: color }}
+            >
+              Next →
+            </button>
+          ) : nextTopic ? (
+            <button
+              type="button"
+              onClick={markAndAdvance}
+              className="rounded-full px-5 py-2.5 text-[14.5px] font-extrabold text-[#060a14]"
+              style={{ background: levelColor(nextTopic) }}
+            >
+              ✓ {nextTopic.title} →
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => go({ kind: "quiz" })}
+              className="rounded-full bg-gradient-to-r from-[#fbbf24] to-[#fb7185] px-5 py-2.5 text-[14.5px] font-extrabold text-[#060a14]"
+            >
+              🏆 Quiz →
+            </button>
+          )}
+        </div>
+        <div className="pb-safe" />
+      </div>
+      <div className="h-16 xl:hidden" aria-hidden="true" />
+    </article>
+  );
+}
+
+function HudChip(props: { children: React.ReactNode; color?: string }) {
+  return (
+    <span
+      className="rounded-md border px-2 py-1 font-mono text-[10.5px] font-bold tracking-[0.08em]"
+      style={{
+        color: props.color ?? "var(--dim)",
+        borderColor: props.color ? `${props.color}55` : "rgba(148,167,196,0.22)",
+        background: props.color ? `${props.color}14` : "rgba(148,167,196,0.07)",
+      }}
+    >
+      {props.children}
+    </span>
+  );
+}
+
+function Insight(props: { color: string; title: string; children: React.ReactNode }) {
+  return (
+    <aside
+      className="mt-5 rounded-2xl border-l-4 p-4"
+      style={{ borderColor: props.color, background: `${props.color}0f` }}
+    >
+      <div className="font-mono text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: props.color }}>
+        {props.title}
+      </div>
+      <p className="mt-1.5 text-[15px] leading-relaxed">{props.children}</p>
+    </aside>
+  );
+}
+
+/* One idea per step, short paragraphs, insight callout.
+   All prose comes straight from the lesson data — accuracy preserved. */
+function StepBody(props: {
+  topic: Topic;
+  step: number;
+  color: string;
+  learned: boolean;
+  onOpen: (id: string, step?: number) => void;
+  onUnmark: () => void;
+}) {
+  const t = props.topic;
+  const color = props.color;
+  const para = "text-[15.5px] leading-[1.75] text-[#d7e4f7]";
+
+  switch (props.step) {
+    case 0:
+      return (
+        <div className="mt-3">
+          <h2 className="text-[22px] font-extrabold leading-snug">{t.tagline}</h2>
+          <p className={`${para} mt-3`}>{t.explain[0]}</p>
+          <Insight color={color} title="💡 Think of it like…">
+            {t.analogy}
+          </Insight>
+        </div>
+      );
+    case 1:
+      return (
+        <div className="mt-3 space-y-4">
+          <h2 className="text-[22px] font-extrabold leading-snug">The mechanism</h2>
+          {(t.explain.length > 1 ? t.explain.slice(1) : t.explain).map((p, i) => (
+            <p key={i} className={para}>
+              {p}
+            </p>
+          ))}
+        </div>
+      );
+    case 2:
+      return (
+        <div className="mt-3">
+          <h2 className="text-[22px] font-extrabold leading-snug">Now touch it</h2>
+          <p className={`${para} mt-3`}>
+            The scene on the stage is not a picture — it's a working model of {t.title.toLowerCase()}. Move every
+            control and watch what changes, then push it to an extreme: smallest, largest, fastest. The edge cases
+            are where the concept clicks.
+          </p>
+          <Insight color={color} title="🎛️ While you play, ask">
+            What breaks first when I push this too far — speed, memory, or quality? That answer is the trade-off
+            step, two clicks away.
+          </Insight>
+        </div>
+      );
+    case 3:
+      return (
+        <div className="mt-3">
+          <h2 className="text-[22px] font-extrabold leading-snug">🔢 {t.exampleTitle}</h2>
+          <p className={`${para} mt-3`}>{t.example}</p>
+          <Insight color={color} title="📌 Anchor number">
+            Keep this one calculation in your head and {t.title.toLowerCase()} stops being abstract — it's the
+            same arithmetic production systems run on.
+          </Insight>
+        </div>
+      );
+    case 4:
+      return (
+        <div className="mt-3">
+          <h2 className="text-[22px] font-extrabold leading-snug">Why it matters · trade-offs</h2>
+          <ul className="mt-4 space-y-3">
+            {t.tradeoffs.map((x) => (
+              <li key={x} className="flex gap-2.5 text-[15px] leading-relaxed text-[#d7e4f7]">
+                <span className="mt-0.5 shrink-0 font-bold" style={{ color }} aria-hidden="true">
+                  ▸
+                </span>
+                <span>{x}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
+    case 5:
+      return (
+        <div className="mt-3">
+          <h2 className="text-[22px] font-extrabold leading-snug">🧠 One question</h2>
+          <CheckQuestion key={t.id} topic={t} color={color} />
+        </div>
+      );
+    default:
+      return (
+        <div className="mt-3">
+          <h2 className="text-[22px] font-extrabold leading-snug">🎯 {t.title}, compressed</h2>
+          <p className={`${para} mt-3`}>
+            <strong className="text-white">{t.tagline}.</strong> {t.analogy}
+          </p>
+          <div className="mt-5">
+            <div className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--dim)]">
+              🧩 Connects to
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {t.connects.map((id) => {
+                const c = TOPIC_MAP.get(id);
+                if (!c) return null;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => props.onOpen(id, 0)}
+                    className="rounded-full px-3.5 py-2 text-[13.5px] font-semibold"
+                    style={{ background: `${levelColor(c)}1f`, color: levelColor(c), border: `1px solid ${levelColor(c)}55` }}
+                  >
+                    {c.title} →
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          {props.learned && (
+            <p className="mt-5 text-[13.5px] text-[var(--dim)]">
+              <span className="font-bold" style={{ color }}>
+                ✓ Marked learned.
+              </span>{" "}
+              <button type="button" onClick={props.onUnmark} className="underline decoration-dotted underline-offset-4 hover:text-white">
+                Unmark
+              </button>
+            </p>
+          )}
+        </div>
+      );
+  }
+}
+
+function CheckQuestion({ topic, color }: { topic: Topic; color: string }) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const check = topic.check;
+  const correct = picked === check.answer;
+  return (
+    <div>
+      <p className="mt-3 text-[16px] font-medium leading-relaxed">{check.q}</p>
+      <div className="mt-4 grid grid-cols-1 gap-2">
+        {check.options.map((opt, i) => {
+          const isPicked = picked === i;
+          const isAnswer = i === check.answer;
+          const revealed = picked !== null;
+          return (
+            <button
+              key={opt}
+              type="button"
+              aria-pressed={isPicked}
+              onClick={() => setPicked(i)}
+              className="rounded-xl border px-4 py-3 text-left text-[15px] font-medium transition-colors"
+              style={{
+                borderColor: revealed && isAnswer ? "#34d399" : isPicked ? "#fb7185" : "rgba(148,167,196,0.25)",
+                background:
+                  revealed && isAnswer
+                    ? "rgba(52,211,153,0.14)"
+                    : isPicked
+                      ? "rgba(251,113,133,0.14)"
+                      : "rgba(255,255,255,0.03)",
+              }}
+            >
+              <span className="mr-2 font-mono text-[13px] text-[var(--dim)]">{"ABCD"[i]}</span>
+              {opt}
+              {revealed && isAnswer ? " ✓" : isPicked && revealed ? " ✗" : ""}
+            </button>
+          );
+        })}
+      </div>
+      {picked !== null && (
+        <p role="status" className="mt-4 text-[15px] leading-relaxed" style={{ color: correct ? "#34d399" : "#fbbf24" }}>
+          {correct ? "🎉 Correct! " : "Not quite — "}
+          <span className="text-[#d7e4f7]">{check.why}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- course map (home) ---------------- */
 
 function Home(props: {
   learned: Set<string>;
   quizBest: number;
   quizAttempts: number;
-  onOpen: (id: string) => void;
-  onQuiz: () => void;
-  onLifecycle: () => void;
+  onOpen: (id: string, step?: number) => void;
   onReset: () => void;
-  resetting: boolean;
 }) {
   const [confirmReset, setConfirmReset] = useState(false);
   const coreDone = CORE.filter((t) => props.learned.has(t.id)).length;
   const next = TOPICS.find((t) => !props.learned.has(t.id));
   return (
-    <div>
-      <section className="grid gap-8 pb-2 pt-8 sm:pt-12 md:grid-cols-[minmax(0,1.25fr)_minmax(300px,0.75fr)] md:items-center md:gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(360px,0.7fr)] lg:gap-12 lg:pt-16 xl:gap-16 xl:pt-20">
+    <div className="mx-auto max-w-[1300px] px-4 pb-16 sm:px-6">
+      <section className="grid gap-8 pb-2 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(320px,0.7fr)] lg:items-center lg:gap-12">
         <div className="min-w-0">
-        <p className="font-mono text-[12px] uppercase tracking-[0.22em] text-[#22d3ee] lg:text-[13px]">
-          20 terms · 4 levels · 9 bonus lessons
-        </p>
-        <h1 className="mt-3 max-w-3xl text-4xl font-extrabold leading-[1.08] sm:text-5xl lg:text-6xl xl:text-7xl">
-          Introduction to{" "}
-          <span className="bg-gradient-to-r from-[#22d3ee] via-[#a78bfa] to-[#fb7185] bg-clip-text text-transparent">
-            AI
-          </span>
-        </h1>
-        <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-[var(--dim)] lg:mt-5 lg:text-[18px]">
-          How AI actually works, end to end — Tokens to Goodput, plus nine bonus lessons. Every lesson has a
-          diagram you can play with, a numeric example, and a check question. Climb the levels, mark topics learned,
-          then take the 20-point self-score quiz.
-        </p>
-        <div className="mt-6 flex flex-wrap items-center gap-2.5 lg:mt-8 lg:gap-3">
-          {next && (
-            <button
-              type="button"
-              onClick={() => props.onOpen(next.id)}
-              className="rounded-full bg-gradient-to-r from-[#22d3ee] to-[#a78bfa] px-5 py-2.5 text-[15px] font-bold text-[#060a14]"
-            >
-              {props.learned.size === 0 ? "▶ Start with Tokens" : `▶ Continue: ${next.title}`}
+          <p className="font-mono text-[12px] uppercase tracking-[0.22em] text-[#22d3ee]">
+            20 terms · 4 levels · 9 bonus lessons · step-by-step playback
+          </p>
+          <h1 className="mt-3 max-w-3xl text-4xl font-extrabold leading-[1.08] sm:text-5xl xl:text-6xl">
+            Introduction to{" "}
+            <span className="bg-gradient-to-r from-[#22d3ee] via-[#a78bfa] to-[#fb7185] bg-clip-text text-transparent">AI</span>
+          </h1>
+          <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-[var(--dim)] lg:text-[18px]">
+            How AI actually works, end to end — Tokens to Goodput, plus nine bonus lessons. Every lesson plays
+            step by step over a live diagram you can touch: one idea at a time, a numeric example, a check
+            question, a recap. Then score yourself out of 20.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center gap-2.5">
+            {next && (
+              <button
+                type="button"
+                onClick={() => props.onOpen(next.id, 0)}
+                className="rounded-full bg-gradient-to-r from-[#22d3ee] to-[#a78bfa] px-5 py-2.5 text-[15px] font-bold text-[#060a14]"
+              >
+                {props.learned.size === 0 ? "▶ Start with Tokens" : `▶ Continue: ${next.title}`}
+              </button>
+            )}
+            <button type="button" onClick={() => go({ kind: "lifecycle" })} className="rounded-full bg-white/10 px-5 py-2.5 text-[15px] font-semibold">
+              🔄 One prompt's journey
             </button>
-          )}
-          <button type="button" onClick={props.onLifecycle} className="rounded-full bg-white/10 px-5 py-2.5 text-[15px] font-semibold">
-            🔄 One prompt's journey
-          </button>
-          <button type="button" onClick={props.onQuiz} className="rounded-full bg-white/10 px-5 py-2.5 text-[15px] font-semibold">
-            🏆 Self-score quiz{props.quizAttempts > 0 ? ` · best ${props.quizBest}/20` : ""}
-          </button>
-        </div>
+            <button type="button" onClick={() => go({ kind: "quiz" })} className="rounded-full bg-white/10 px-5 py-2.5 text-[15px] font-semibold">
+              🏆 Self-score quiz{props.quizAttempts > 0 ? ` · best ${props.quizBest}/20` : ""}
+            </button>
+          </div>
+          <p className="mt-4 font-mono text-[12px] text-[var(--dim)]">
+            ⌃K search · ← → step through lessons · progress saved in this browser, no login
+          </p>
         </div>
         <aside aria-label="Your progress" className="rounded-3xl border border-white/[0.09] bg-white/[0.03] p-5 lg:p-6">
           <div className="flex items-baseline justify-between gap-3">
@@ -263,14 +1163,12 @@ function Home(props: {
                 {meta.name}
               </h2>
               <span className="text-[13px] text-[var(--dim)] lg:text-[14px]">{meta.sub}</span>
-              <span className="ml-auto font-mono text-[12px] text-[var(--dim)]">
-                {done}/{topics.length} learned
-              </span>
+              <span className="ml-auto font-mono text-[12px] text-[var(--dim)]">{done}/{topics.length} learned</span>
             </div>
             <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-white/[0.07]">
               <div className="h-full rounded-full transition-all duration-500" style={{ width: `${(done / topics.length) * 100}%`, background: meta.color }} />
             </div>
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:gap-4 xl:grid-cols-5">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
               {topics.map((t) => (
                 <TopicCard key={t.id} topic={t} learned={props.learned.has(t.id)} onOpen={props.onOpen} />
               ))}
@@ -279,17 +1177,17 @@ function Home(props: {
         );
       })}
 
-      <section className="mt-14 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-5 lg:mt-20 lg:p-8">
+      <section className="mt-14 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-5 lg:p-8">
         <h2 className="text-lg font-bold">Put it all together</h2>
-        <p className="mt-1.5 max-w-3xl text-[15px] leading-relaxed text-[var(--dim)] lg:text-[16px]">
-          Follow one prompt from send-button to streamed answer and see where all 20 terms fire, then score yourself
-          out of 20.
+        <p className="mt-1.5 max-w-3xl text-[15px] leading-relaxed text-[var(--dim)]">
+          Follow one prompt from send-button to streamed answer and see where all 20 terms fire, then score
+          yourself out of 20.
         </p>
         <div className="mt-4 flex flex-wrap gap-2.5">
-          <button type="button" onClick={props.onLifecycle} className="rounded-full bg-white/10 px-5 py-2.5 text-[15px] font-semibold">
+          <button type="button" onClick={() => go({ kind: "lifecycle" })} className="rounded-full bg-white/10 px-5 py-2.5 text-[15px] font-semibold">
             🔄 End-to-end lifecycle
           </button>
-          <button type="button" onClick={props.onQuiz} className="rounded-full bg-gradient-to-r from-[#fbbf24] to-[#fb7185] px-5 py-2.5 text-[15px] font-bold text-[#060a14]">
+          <button type="button" onClick={() => go({ kind: "quiz" })} className="rounded-full bg-gradient-to-r from-[#fbbf24] to-[#fb7185] px-5 py-2.5 text-[15px] font-bold text-[#060a14]">
             🏆 Take the /20 quiz
           </button>
         </div>
@@ -299,8 +1197,10 @@ function Home(props: {
               <span>Reset all learned marks and quiz scores?</span>
               <button
                 type="button"
-                disabled={props.resetting}
-                onClick={() => { props.onReset(); setConfirmReset(false); }}
+                onClick={() => {
+                  props.onReset();
+                  setConfirmReset(false);
+                }}
                 className="rounded-full bg-[#fb7185] px-4 py-1.5 font-bold text-[#060a14]"
               >
                 Yes, reset
@@ -331,13 +1231,13 @@ function HeroStat(props: { value: string; label: string; color: string }) {
   );
 }
 
-function TopicCard(props: { topic: Topic; learned: boolean; onOpen: (id: string) => void }) {
+function TopicCard(props: { topic: Topic; learned: boolean; onOpen: (id: string, step?: number) => void }) {
   const t = props.topic;
   const color = levelColor(t);
   return (
     <button
       type="button"
-      onClick={() => props.onOpen(t.id)}
+      onClick={() => props.onOpen(t.id, 0)}
       aria-label={`Open lesson: ${t.title}${props.learned ? " (learned)" : ""}`}
       className="group relative flex h-full flex-col overflow-hidden rounded-2xl border p-4 text-left transition-transform active:scale-[0.99] lg:p-5"
       style={{
@@ -351,350 +1251,167 @@ function TopicCard(props: { topic: Topic; learned: boolean; onOpen: (id: string)
         </span>
         <span
           className="flex h-6 w-6 items-center justify-center rounded-full text-[13px] font-bold"
-          style={
-            props.learned
-              ? { background: color, color: "#060a14" }
-              : { background: "rgba(148,167,196,0.15)", color: "var(--dim)" }
-          }
+          style={props.learned ? { background: color, color: "#060a14" } : { background: "rgba(148,167,196,0.15)", color: "var(--dim)" }}
           aria-hidden="true"
         >
           {props.learned ? "✓" : "→"}
         </span>
       </div>
-      <div className="mt-2 text-[18px] font-bold leading-snug lg:text-[19px]">{t.title}</div>
-      <p className="mt-1 text-[13px] leading-relaxed text-[var(--dim)] lg:text-[13.5px]">{t.tagline}</p>
+      <div className="mt-2 text-[18px] font-bold leading-snug">{t.title}</div>
+      <p className="mt-1 text-[13px] leading-relaxed text-[var(--dim)]">{t.tagline}</p>
       <div className="mt-auto pt-3 font-mono text-[11px] text-[var(--dim)]">
-        ~{t.mins} min · interactive diagram
+        ~{t.mins} min · {STEPS.length} steps · live scene
       </div>
     </button>
   );
 }
 
-/* ---------------- Topic page ---------------- */
+/* ---------------- lifecycle: one prompt's journey ---------------- */
 
-function TopicPage(props: {
-  topic: Topic;
-  learned: boolean;
-  saving: boolean;
-  onToggleLearned: (t: Topic, v: boolean) => void;
-  onOpen: (id: string) => void;
-  onBack: () => void;
-}) {
-  const t = props.topic;
-  const color = levelColor(t);
-  const idx = TOPICS.findIndex((x) => x.id === t.id);
-  const prev = idx > 0 ? TOPICS[idx - 1] : undefined;
-  const next = idx < TOPICS.length - 1 ? TOPICS[idx + 1] : undefined;
-  return (
-    <article className="mx-auto max-w-[1480px] pt-6 lg:pt-10">
-      <button type="button" onClick={props.onBack} className="text-[14px] font-semibold" style={{ color }}>
-        ← Level map
-      </button>
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="rounded-full px-3 py-1 font-mono text-[12px] font-bold text-[#060a14]" style={{ background: color }}>
-          {LEVELS[t.level]?.name}
-        </span>
-        <span className="font-mono text-[12px] text-[var(--dim)]">
-          {t.level === 5 ? `Bonus lesson ${t.num} of 9` : `Term ${t.num} of 20`} · ~{t.mins} min
-        </span>
-        {props.learned && <span className="text-[13px] font-bold" style={{ color }}>✓ Learned</span>}
-      </div>
-      <h1 className="mt-3 text-4xl font-extrabold leading-tight lg:text-5xl xl:text-[56px]">{t.title}</h1>
-      <p className="mt-2 max-w-3xl text-[17px] text-[var(--dim)] lg:text-[19px]">{t.tagline}</p>
-
-      <div className="mt-8 grid gap-6 md:grid-cols-[minmax(0,1.05fr)_minmax(320px,0.95fr)] md:items-start lg:grid-cols-[minmax(0,1.12fr)_minmax(400px,0.88fr)] lg:gap-10">
-        <div className="min-w-0">
-      <section aria-label="Explanation" className="space-y-4">
-        {t.explain.map((p, i) => (
-          <p key={i} className="text-[16px] leading-[1.75] text-[#d7e4f7] lg:text-[17px]">
-            {p}
-          </p>
-        ))}
-      </section>
-
-      <aside className="mt-6 rounded-2xl border p-5" style={{ borderColor: `${color}44`, background: `${color}0d` }}>
-        <div className="text-[12px] font-bold uppercase tracking-[0.14em]" style={{ color }}>
-          💡 Think of it like…
-        </div>
-        <p className="mt-2 text-[15px] leading-relaxed">{t.analogy}</p>
-      </aside>
-        </div>
-
-      <section aria-label="Interactive diagram" className="min-w-0 rounded-2xl border border-white/[0.09] bg-[var(--surface)] p-5 md:sticky md:top-24 lg:p-6">
-        <h2 className="text-[18px] font-extrabold">
-          🎛️ Play with it <span className="ml-1 text-[13px] font-medium text-[var(--dim)]">interactive diagram</span>
-        </h2>
-        <div className="mt-4">
-          <Diagram id={t.id} color={color} />
-        </div>
-      </section>
-      </div>
-
-      <div className="mt-6 grid gap-6 md:grid-cols-2 md:items-stretch">
-      <section aria-label="Numeric example" className="rounded-2xl border border-white/[0.09] bg-white/[0.03] p-5 lg:p-6">
-        <h2 className="text-[18px] font-extrabold">🔢 {t.exampleTitle}</h2>
-        <p className="mt-2 text-[15px] leading-[1.7] text-[#d7e4f7]">{t.example}</p>
-      </section>
-
-      <section aria-label="Why it matters and trade-offs" className="rounded-2xl border border-white/[0.09] bg-white/[0.03] p-5 lg:p-6">
-        <h2 className="text-[18px] font-extrabold">⚖️ Why it matters · trade-offs</h2>
-        <ul className="mt-3 space-y-2.5">
-          {t.tradeoffs.map((x) => (
-            <li key={x} className="flex gap-2.5 text-[15px] leading-relaxed text-[#d7e4f7]">
-              <span style={{ color }} aria-hidden="true">▸</span>
-              <span>{x}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-      </div>
-
-      <section aria-label="Connected topics" className="mt-8">
-        <h2 className="text-[18px] font-extrabold">🧩 Connects to</h2>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {t.connects.map((id) => {
-            const c = TOPIC_MAP.get(id);
-            if (!c) return null;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => props.onOpen(id)}
-                className="rounded-full px-3.5 py-2 text-[14px] font-semibold"
-                style={{ background: `${levelColor(c)}1f`, color: levelColor(c), border: `1px solid ${levelColor(c)}55` }}
-              >
-                {c.title} →
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <CheckQuestion key={t.id} topic={t} color={color} />
-
-      <div className="mt-8 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          disabled={props.saving}
-          onClick={() => {
-            const marking = !props.learned;
-            props.onToggleLearned(t, marking);
-            if (marking && next) props.onOpen(next.id);
-          }}
-          aria-pressed={props.learned}
-          className="rounded-full px-6 py-3 text-[15px] font-bold transition-colors"
-          style={
-            props.learned
-              ? { background: "rgba(148,167,196,0.16)", color: "var(--text)" }
-              : { background: color, color: "#060a14" }
-          }
-        >
-          {props.learned ? "✓ Learned — tap to unmark" : "Mark as learned ✓"}
-        </button>
-        {next && (
-          <button
-            type="button"
-            onClick={() => props.onOpen(next.id)}
-            className="rounded-full bg-white/10 px-6 py-3 text-[15px] font-semibold"
-          >
-            Next: {next.title} →
-          </button>
-        )}
-      </div>
-
-      <nav aria-label="Lesson navigation" className="mt-10 flex items-center justify-between gap-3 border-t border-white/[0.08] pt-5 text-[14px] font-semibold">
-        {prev ? (
-          <button type="button" onClick={() => props.onOpen(prev.id)} className="text-left text-[var(--dim)]">
-            ← {prev.title}
-          </button>
-        ) : (
-          <span />
-        )}
-        {next && (
-          <button type="button" onClick={() => props.onOpen(next.id)} className="text-right" style={{ color: levelColor(next) }}>
-            {next.title} →
-          </button>
-        )}
-      </nav>
-    </article>
-  );
-}
-
-function CheckQuestion({ topic, color }: { topic: Topic; color: string }) {
-  const [picked, setPicked] = useState<number | null>(null);
-  const check = topic.check;
-  const correct = picked === check.answer;
-  return (
-    <section aria-label="Check your understanding" className="mt-8 rounded-2xl border p-5 lg:p-6" style={{ borderColor: `${color}44`, background: "rgba(255,255,255,0.03)" }}>
-      <h2 className="text-[18px] font-extrabold">🧠 Check your understanding</h2>
-      <p className="mt-2 text-[16px] font-medium leading-relaxed">{check.q}</p>
-      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        {check.options.map((opt, i) => {
-          const isPicked = picked === i;
-          const isAnswer = i === check.answer;
-          const revealed = picked !== null;
-          return (
-            <button
-              key={opt}
-              type="button"
-              aria-pressed={isPicked}
-              onClick={() => setPicked(i)}
-              className="rounded-xl border px-4 py-3 text-left text-[15px] font-medium transition-colors"
-              style={{
-                borderColor: revealed && isAnswer ? "#34d399" : isPicked ? "#fb7185" : "rgba(148,167,196,0.25)",
-                background:
-                  revealed && isAnswer
-                    ? "rgba(52,211,153,0.14)"
-                    : isPicked
-                      ? "rgba(251,113,133,0.14)"
-                      : "rgba(255,255,255,0.03)",
-              }}
-            >
-              <span className="mr-2 font-mono text-[13px] text-[var(--dim)]">{"ABCD"[i]}</span>
-              {opt}
-              {revealed && isAnswer ? " ✓" : isPicked && revealed ? " ✗" : ""}
-            </button>
-          );
-        })}
-      </div>
-      {picked !== null && (
-        <p role="status" className="mt-4 text-[15px] leading-relaxed" style={{ color: correct ? "#34d399" : "#fbbf24" }}>
-          {correct ? "🎉 Correct! " : "Not quite — "}
-          <span className="text-[#d7e4f7]">{check.why}</span>
-        </p>
-      )}
-    </section>
-  );
-}
-
-/* ---------------- Lifecycle ---------------- */
-
-function LifecyclePage(props: { learned: Set<string>; onOpen: (id: string) => void }) {
+function LifecyclePage(props: { learned: Set<string>; onOpen: (id: string, step?: number) => void }) {
   const [stage, setStage] = useState(0);
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
     if (!playing) return;
-    const t = setInterval(() => setStage((s) => (s + 1) % LIFECYCLE.length), 2600);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setStage((s) => (s + 1) % LIFECYCLE.length), 3000);
+    return () => clearInterval(timer);
   }, [playing]);
   const current = LIFECYCLE[stage] ?? LIFECYCLE[0]!;
   return (
-    <div className="mx-auto max-w-[1480px] pt-8 lg:pt-12">
-      <h1 className="text-3xl font-extrabold sm:text-4xl lg:text-5xl">🔄 One prompt's journey</h1>
-      <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-[var(--dim)] lg:text-[17px]">
-        The end-to-end lifecycle: every concept in this guide fires somewhere between you hitting send and the final
-        token streaming in. Step through it — or press play.
+    <div className="pt-8 lg:pt-12">
+      <p className="font-mono text-[12px] uppercase tracking-[0.22em] text-[#22d3ee]">End to end</p>
+      <h1 className="mt-2 text-3xl font-extrabold sm:text-4xl lg:text-5xl">🔄 One prompt's journey</h1>
+      <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-[var(--dim)]">
+        Every concept in this guide fires somewhere between you hitting send and the final token streaming in.
+        Step through it — or press play.
       </p>
 
-      <div className="mt-7 flex items-center gap-1.5" role="group" aria-label="Lifecycle stages">
+      <ol className="mt-7 flex items-stretch gap-1.5" aria-label="Lifecycle stages">
         {LIFECYCLE.map((s, i) => (
-          <button
-            key={s.title}
-            type="button"
-            aria-label={`Stage ${i + 1}: ${s.title}`}
-            aria-pressed={i === stage}
-            onClick={() => { setStage(i); setPlaying(false); }}
-            className="h-9 flex-1 rounded-lg font-mono text-[13px] font-bold transition-all lg:h-11 lg:text-[15px]"
-            style={
-              i === stage
-                ? { background: "linear-gradient(120deg,#22d3ee,#a78bfa)", color: "#060a14" }
-                : i < stage
-                  ? { background: "rgba(52,211,153,0.25)", color: "#34d399" }
-                  : { background: "rgba(148,167,196,0.13)", color: "var(--dim)" }
-            }
-          >
-            {i + 1}
-          </button>
+          <li key={s.title} className="flex-1">
+            <button
+              type="button"
+              aria-label={`Stage ${i + 1}: ${s.title}`}
+              aria-current={i === stage ? "step" : undefined}
+              onClick={() => {
+                setStage(i);
+                setPlaying(false);
+              }}
+              className="h-10 w-full rounded-lg font-mono text-[13px] font-bold transition-all lg:h-11"
+              style={
+                i === stage
+                  ? { background: "linear-gradient(120deg,#22d3ee,#a78bfa)", color: "#060a14" }
+                  : i < stage
+                    ? { background: "rgba(52,211,153,0.25)", color: "#34d399" }
+                    : { background: "rgba(148,167,196,0.13)", color: "var(--dim)" }
+              }
+            >
+              {i < stage ? "✓" : i + 1}
+            </button>
+          </li>
         ))}
-      </div>
+      </ol>
 
-      <div className="mt-5 grid gap-6 md:grid-cols-[minmax(0,1fr)_300px] md:items-start md:gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
+      <div className="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
-      <section className="rounded-2xl border border-white/[0.09] bg-[var(--surface)] p-6 lg:p-8" aria-live="polite">
-        <h2 className="text-2xl font-extrabold lg:text-3xl">{current.title}</h2>
-        <p className="mt-3 text-[16px] leading-[1.75] text-[#d7e4f7] lg:text-[17px]">{current.body}</p>
-        <div className="mt-5">
-          <div className="text-[12px] font-bold uppercase tracking-[0.14em] text-[var(--dim)]">Concepts at work</div>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {current.topics.map((id) => {
-              const c = TOPIC_MAP.get(id);
-              if (!c) return null;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => props.onOpen(id)}
-                  className="rounded-full px-3.5 py-2 text-[14px] font-semibold"
-                  style={{ background: `${levelColor(c)}1f`, color: levelColor(c), border: `1px solid ${levelColor(c)}55` }}
-                >
-                  {props.learned.has(id) ? "✓ " : ""}{c.title} →
-                </button>
-              );
-            })}
+          <section className="stage-panel relative overflow-hidden rounded-3xl border border-[#22d3ee3d] p-6 lg:p-8" aria-live="polite">
+            <div className="stage-flow" aria-hidden="true" style={{ ["--stage-color" as string]: "#22d3ee" }} />
+            <div className="relative">
+              <div className="flex flex-wrap gap-1.5">
+                <HudChip color="#22d3ee">STAGE {stage + 1}/{LIFECYCLE.length}</HudChip>
+                <HudChip>{current.topics.length} CONCEPTS AT WORK</HudChip>
+              </div>
+              <div key={stage} className="step-enter">
+                <h2 className="mt-4 text-2xl font-extrabold lg:text-3xl">{current.title.replace(/^\d+ · /, "")}</h2>
+                <p className="mt-3 max-w-2xl text-[16px] leading-[1.75] text-[#d7e4f7]">{current.body}</p>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {current.topics.map((id) => {
+                    const c = TOPIC_MAP.get(id);
+                    if (!c) return null;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => props.onOpen(id, 0)}
+                        className="rounded-full px-3.5 py-2 text-[14px] font-semibold"
+                        style={{ background: `${levelColor(c)}1f`, color: levelColor(c), border: `1px solid ${levelColor(c)}55` }}
+                      >
+                        {props.learned.has(id) ? "✓ " : ""}
+                        {c.title} →
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
+          <div className="mt-5 flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setPlaying(!playing)}
+              aria-pressed={playing}
+              className="rounded-full bg-gradient-to-r from-[#22d3ee] to-[#a78bfa] px-5 py-2.5 text-[15px] font-bold text-[#060a14]"
+            >
+              {playing ? "⏸ Pause" : "▶ Play walkthrough"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStage(Math.max(0, stage - 1));
+                setPlaying(false);
+              }}
+              disabled={stage === 0}
+              className="rounded-full bg-white/10 px-5 py-2.5 text-[15px] font-semibold disabled:opacity-40"
+            >
+              ← Prev stage
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStage(Math.min(LIFECYCLE.length - 1, stage + 1));
+                setPlaying(false);
+              }}
+              disabled={stage === LIFECYCLE.length - 1}
+              className="rounded-full bg-white/10 px-5 py-2.5 text-[15px] font-semibold disabled:opacity-40"
+            >
+              Next stage →
+            </button>
           </div>
         </div>
-      </section>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2.5">
-        <button
-          type="button"
-          onClick={() => setPlaying(!playing)}
-          aria-label={playing ? "Pause lifecycle walkthrough" : "Play lifecycle walkthrough"}
-          className="rounded-full bg-gradient-to-r from-[#22d3ee] to-[#a78bfa] px-5 py-2.5 text-[15px] font-bold text-[#060a14]"
-        >
-          {playing ? "⏸ Pause" : "▶ Play walkthrough"}
-        </button>
-        <button
-          type="button"
-          onClick={() => { setStage(Math.max(0, stage - 1)); setPlaying(false); }}
-          disabled={stage === 0}
-          className="rounded-full bg-white/10 px-5 py-2.5 text-[15px] font-semibold disabled:opacity-40"
-        >
-          ← Prev stage
-        </button>
-        <button
-          type="button"
-          onClick={() => { setStage(Math.min(LIFECYCLE.length - 1, stage + 1)); setPlaying(false); }}
-          disabled={stage === LIFECYCLE.length - 1}
-          className="rounded-full bg-white/10 px-5 py-2.5 text-[15px] font-semibold disabled:opacity-40"
-        >
-          Next stage →
-        </button>
-      </div>
-        </div>
-
-      <section className="md:sticky md:top-24" aria-label="All stages">
-        <h2 className="text-xl font-extrabold">The full flow</h2>
-        <ol className="mt-4 space-y-2.5">
-          {LIFECYCLE.map((s, i) => (
-            <li key={s.title}>
-              <button
-                type="button"
-                onClick={() => { setStage(i); setPlaying(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-                className="flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors"
-                style={{
-                  borderColor: i === stage ? "rgba(34,211,238,0.5)" : "rgba(148,167,196,0.14)",
-                  background: i === stage ? "rgba(34,211,238,0.08)" : "rgba(255,255,255,0.02)",
-                }}
-              >
-                <span className="font-mono text-[14px] font-bold text-[#22d3ee]">{i + 1}</span>
-                <span className="text-[15px] font-semibold">{s.title.replace(/^\d+ · /, "")}</span>
-                <span className="ml-auto shrink-0 text-[12px] text-[var(--dim)]">
-                  {s.topics.length} concepts
-                </span>
-              </button>
-            </li>
-          ))}
-        </ol>
-      </section>
+        <section aria-label="All stages">
+          <h2 className="text-xl font-extrabold">The full flow</h2>
+          <ol className="mt-4 space-y-2.5">
+            {LIFECYCLE.map((s, i) => (
+              <li key={s.title}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStage(i);
+                    setPlaying(false);
+                  }}
+                  className="flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors"
+                  style={{
+                    borderColor: i === stage ? "rgba(34,211,238,0.5)" : "rgba(148,167,196,0.14)",
+                    background: i === stage ? "rgba(34,211,238,0.08)" : "rgba(255,255,255,0.02)",
+                  }}
+                >
+                  <span className="font-mono text-[14px] font-bold text-[#22d3ee]">{i + 1}</span>
+                  <span className="text-[15px] font-semibold">{s.title.replace(/^\d+ · /, "")}</span>
+                  <span className="ml-auto shrink-0 font-mono text-[11.5px] text-[var(--dim)]">{s.topics.length} concepts</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
       </div>
     </div>
   );
 }
 
-/* ---------------- Glossary / search ---------------- */
+/* ---------------- glossary ---------------- */
 
-function GlossaryPage(props: { learned: Set<string>; onOpen: (id: string) => void }) {
+function GlossaryPage(props: { learned: Set<string>; onOpen: (id: string, step?: number) => void }) {
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
   const topicHits = TOPICS.filter(
@@ -708,10 +1425,11 @@ function GlossaryPage(props: { learned: Set<string>; onOpen: (id: string) => voi
     (g) => !q || g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q),
   );
   return (
-    <div className="mx-auto max-w-[1480px] pt-8 lg:pt-12">
-      <h1 className="text-3xl font-extrabold sm:text-4xl lg:text-5xl">🔍 Glossary & search</h1>
+    <div className="pt-8 lg:pt-12">
+      <p className="font-mono text-[12px] uppercase tracking-[0.22em] text-[#22d3ee]">Reference</p>
+      <h1 className="mt-2 text-3xl font-extrabold sm:text-4xl lg:text-5xl">🔍 Glossary & search</h1>
       <p className="mt-3 text-[16px] text-[var(--dim)]">
-        Search all 29 lessons plus supporting terms. Tap a lesson to open it.
+        Search all 29 lessons plus supporting terms. Tip: <span className="font-mono">⌃K</span> opens search from anywhere.
       </p>
       <label className="mt-6 block max-w-3xl">
         <span className="sr-only">Search glossary</span>
@@ -720,7 +1438,7 @@ function GlossaryPage(props: { learned: Set<string>; onOpen: (id: string) => voi
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Try “cache”, “latency”, “MoE”, “quantize”…"
-          className="w-full rounded-2xl border border-white/[0.12] bg-[var(--surface)] px-5 py-3.5 text-[16px] outline-none placeholder:text-[var(--dim)] focus:border-[#22d3ee88] lg:py-4 lg:text-[17px]"
+          className="w-full rounded-2xl border border-white/[0.12] bg-[var(--surface)] px-5 py-3.5 text-[16px] outline-none placeholder:text-[var(--dim)] focus:border-[#22d3ee88]"
         />
       </label>
 
@@ -735,20 +1453,18 @@ function GlossaryPage(props: { learned: Set<string>; onOpen: (id: string) => voi
             <button
               key={t.id}
               type="button"
-              onClick={() => props.onOpen(t.id)}
-              className="flex h-full w-full items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.02] px-4 py-3.5 text-left lg:px-5 lg:py-4"
+              onClick={() => props.onOpen(t.id, 0)}
+              className="flex h-full w-full items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.02] px-4 py-3.5 text-left"
               aria-label={`Open lesson: ${t.title}`}
             >
               <span
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-mono text-[12px] font-bold text-[#060a14]"
                 style={{ background: levelColor(t) }}
               >
-                {t.level === 5 ? "★" : t.num}
+                {props.learned.has(t.id) ? "✓" : t.level === 5 ? "★" : t.num}
               </span>
               <span className="min-w-0">
-                <span className="block text-[16px] font-bold">
-                  {t.title} {props.learned.has(t.id) && <span style={{ color: levelColor(t) }}>✓</span>}
-                </span>
+                <span className="block text-[16px] font-bold">{t.title}</span>
                 <span className="block truncate text-[13px] text-[var(--dim)]">{t.tagline}</span>
               </span>
               <span className="ml-auto shrink-0 text-[var(--dim)]">→</span>
@@ -761,10 +1477,10 @@ function GlossaryPage(props: { learned: Set<string>; onOpen: (id: string) => voi
       {extraHits.length === 0 ? (
         <p className="mt-3 text-[15px] text-[var(--dim)]">No supporting terms match “{query}”.</p>
       ) : (
-        <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+        <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {extraHits.map((g) => (
             <div key={g.term} className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
-              <dt className="text-[15px] font-bold text-[#22d3ee]">{g.term}</dt>
+              <dt className="font-mono text-[14px] font-bold text-[#22d3ee]">{g.term}</dt>
               <dd className="mt-1 text-[14px] leading-relaxed text-[var(--dim)]">{g.def}</dd>
             </div>
           ))}
@@ -774,13 +1490,14 @@ function GlossaryPage(props: { learned: Set<string>; onOpen: (id: string) => voi
   );
 }
 
-/* ---------------- Quiz ---------------- */
+/* ---------------- quiz ---------------- */
 
 function QuizPage(props: {
   best: number;
   attempts: number;
   onSave: (score: number) => void;
-  onOpen: (id: string) => void;
+  onOpen: (id: string, step?: number) => void;
+  learned: Set<string>;
 }) {
   const [started, setStarted] = useState(false);
   const [index, setIndex] = useState(0);
@@ -798,7 +1515,6 @@ function QuizPage(props: {
     setPicked(null);
     setFinished(false);
   };
-
   const choose = (i: number) => {
     if (picked !== null) return;
     setPicked(i);
@@ -806,7 +1522,6 @@ function QuizPage(props: {
     next[index] = i;
     setAnswers(next);
   };
-
   const advance = () => {
     if (index + 1 >= CORE.length) {
       setFinished(true);
@@ -822,9 +1537,9 @@ function QuizPage(props: {
       <div className="mx-auto max-w-4xl pt-10 text-center lg:pt-16">
         <div className="text-6xl" aria-hidden="true">🏆</div>
         <h1 className="mt-4 text-3xl font-extrabold sm:text-4xl lg:text-5xl">The 20-point self-score</h1>
-        <p className="mx-auto mt-3 max-w-xl text-[16px] leading-relaxed text-[var(--dim)] lg:text-[17px]">
-          One question per core term, in level order — Easy first, Most Difficult last. No timer. Your score
-          is saved, so you can beat it as you learn.
+        <p className="mx-auto mt-3 max-w-xl text-[16px] leading-relaxed text-[var(--dim)]">
+          One question per core term, in level order — Easy first, Most Difficult last. No timer. Your score is
+          saved, so you can beat it as you learn.
         </p>
         {props.attempts > 0 && (
           <p className="mt-4 font-mono text-[14px] text-[var(--dim)]">
@@ -865,18 +1580,16 @@ function QuizPage(props: {
               : "Perfect starting point — Level 1 takes about 15 minutes.";
     const missed = CORE.filter((t, i) => answers[i] !== t.check.answer);
     return (
-      <div className="mx-auto max-w-[1200px] pt-10 lg:pt-14">
+      <div className="pt-10 lg:pt-14">
         <div className="text-center">
           <div className="font-mono text-[13px] uppercase tracking-[0.22em] text-[var(--dim)]">Your score</div>
           <div className="mt-2 bg-gradient-to-r from-[#22d3ee] via-[#a78bfa] to-[#fb7185] bg-clip-text font-mono text-7xl font-extrabold text-transparent">
             {score}/20
           </div>
           <p className="mx-auto mt-3 max-w-md text-[16px] leading-relaxed text-[var(--dim)]">{verdict}</p>
-          <div className="mt-6 flex flex-wrap justify-center gap-2.5">
-            <button type="button" onClick={start} className="rounded-full bg-gradient-to-r from-[#fbbf24] to-[#fb7185] px-6 py-3 text-[15px] font-bold text-[#060a14]">
-              ↻ Retake quiz
-            </button>
-          </div>
+          <button type="button" onClick={start} className="mt-6 rounded-full bg-gradient-to-r from-[#fbbf24] to-[#fb7185] px-6 py-3 text-[15px] font-bold text-[#060a14]">
+            ↻ Retake quiz
+          </button>
         </div>
 
         <section className="mx-auto mt-10 max-w-3xl" aria-label="Score by level">
@@ -900,17 +1613,16 @@ function QuizPage(props: {
           </div>
         </section>
 
-        {missed.length > 0 && (
+        {missed.length > 0 ? (
           <section className="mt-10" aria-label="Review missed topics">
             <h2 className="text-lg font-extrabold">Review these {missed.length} topic{missed.length === 1 ? "" : "s"}</h2>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {missed.map((t) => (
-                <TopicCard key={t.id} topic={t} learned={false} onOpen={props.onOpen} />
+                <TopicCard key={t.id} topic={t} learned={props.learned.has(t.id)} onOpen={props.onOpen} />
               ))}
             </div>
           </section>
-        )}
-        {missed.length === 0 && (
+        ) : (
           <p className="mt-10 text-center text-[16px] font-semibold text-[#34d399]">
             🎉 Perfect score — every level cleared. Now the 9 bonus lessons await.
           </p>
@@ -924,9 +1636,7 @@ function QuizPage(props: {
   return (
     <div className="mx-auto max-w-4xl pt-8 lg:pt-12">
       <div className="flex items-center justify-between gap-3">
-        <span className="font-mono text-[13px] text-[var(--dim)]">
-          Question {index + 1} / 20
-        </span>
+        <span className="font-mono text-[13px] text-[var(--dim)]">Question {index + 1} / 20</span>
         <span className="rounded-full px-3 py-1 font-mono text-[12px] font-bold text-[#060a14]" style={{ background: color }}>
           {LEVELS[topic.level]?.name}
         </span>
@@ -938,8 +1648,8 @@ function QuizPage(props: {
         />
       </div>
 
-      <section className="mt-6 rounded-2xl border border-white/[0.09] bg-[var(--surface)] p-6 lg:p-8">
-        <div className="text-[13px] font-bold uppercase tracking-[0.14em]" style={{ color }}>
+      <section className="mt-6 rounded-3xl border border-white/[0.09] bg-[var(--surface)] p-6 lg:p-8">
+        <div className="font-mono text-[12px] font-bold uppercase tracking-[0.16em]" style={{ color }}>
           {topic.title}
         </div>
         <h1 className="mt-2 text-[22px] font-bold leading-snug lg:text-[26px]">{topic.check.q}</h1>
