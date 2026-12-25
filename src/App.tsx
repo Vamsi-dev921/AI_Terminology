@@ -5,7 +5,7 @@ import { Diagram } from "./diagrams";
 /* ============================================================
    Introduction to AI — course player
    Shell: course sidebar · persistent animated stage · narrative rail
-   Each lesson is a step-by-step playback over one {step === 2 ? "interactive — try it" : "supporting visual"}
+   Each lesson is a step-by-step playback over one {visualActive ? "interactive — you're using it" : step === 2 ? "interactive — hover or tap to use" : "supporting visual"}
    (the lesson's interactive diagram, mounted once per lesson).
    ============================================================ */
 
@@ -560,6 +560,7 @@ function LessonPlayer(props: {
   const prevTopic = idx > 0 ? TOPICS[idx - 1] : undefined;
   const nextTopic = idx < TOPICS.length - 1 ? TOPICS[idx + 1] : undefined;
   const [playing, setPlaying] = useState(false);
+  const [visualActive, setVisualActive] = useState(false);
 
   // Completion on arrival at the recap — walking the lesson to its end counts.
   const { onSetLearned } = props;
@@ -683,6 +684,11 @@ function LessonPlayer(props: {
         {/* ---- the stage: one persistent animated scene per lesson ---- */}
         <section
           aria-label={`Interactive scene: ${t.title}`}
+          onMouseEnter={() => setVisualActive(true)}
+          onMouseLeave={() => setVisualActive(false)}
+          onFocus={() => setVisualActive(true)}
+          onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setVisualActive(false); }}
+          onPointerDown={() => setVisualActive(true)}
           className="stage-panel relative order-2 flex min-h-0 flex-col overflow-hidden rounded-3xl border p-4 sm:p-5 2xl:p-7"
           style={{ borderColor: `${color}3d` }}
         >
@@ -708,8 +714,9 @@ function LessonPlayer(props: {
               style={{
                 borderColor: step === 2 ? `${color}88` : "rgba(148,167,196,0.14)",
                 ["--stage-color" as string]: color,
-                filter: step === 2 ? "none" : "saturate(0.45) brightness(0.82)",
-                opacity: step === 2 ? 1 : 0.88,
+                filter: visualActive ? "none" : "saturate(0.45) brightness(0.82)",
+                opacity: visualActive ? 1 : 0.88,
+                boxShadow: visualActive ? `0 0 0 1px ${color}66, 0 0 44px -8px ${color}` : "none",
               }}
             >
               <div className="stage-zoom"><Diagram key={t.id} id={t.id} color={color} /></div>
