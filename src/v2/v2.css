@@ -230,6 +230,9 @@
   background: var(--v2-paper-deep);
 }
 .ui-version-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   min-height: 24px;
   padding: 2px 9px;
   border-radius: 999px;
@@ -253,6 +256,27 @@
 .v2-root .ui-version-switch button.is-active {
   background: var(--v2-ink);
   color: var(--v2-paper);
+}
+.ui-beta-chip {
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: 1px 4px;
+  border-radius: 4px;
+  line-height: 1.1;
+  background: rgba(251, 191, 36, 0.2);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+}
+.v2-root .ui-beta-chip {
+  background: var(--v2-amber-bg);
+  color: var(--v2-amber);
+  border-color: var(--v2-amber);
+}
+.v2-root .ui-version-switch button.is-active .ui-beta-chip {
+  background: #f0b159;
+  color: #1f1b16;
+  border-color: #f0b159;
 }
 
 @media (prefers-reduced-motion: reduce) {

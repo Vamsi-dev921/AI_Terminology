@@ -119,7 +119,7 @@ export function VersionSwitch({
         aria-pressed={version === "v2"}
         onClick={() => onChange("v2")}
       >
-        V2
+        V2 <span className="ui-beta-chip">BETA</span>
       </button>
     </div>
   );
@@ -221,7 +221,7 @@ export function V2App({
         <button
           type="button"
           onClick={() => go({ kind: "topic", id: "tokens", step: 0 })}
-          className="flex shrink-0 items-center gap-2.5 text-left"
+          className="flex shrink-0 items-center gap-2 text-left"
         >
           <span
             className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--v2-border)] bg-[var(--v2-mint-cta)] font-mono text-[12px] font-black text-[#122119]"
@@ -232,6 +232,12 @@ export function V2App({
           </span>
           <span className="hidden text-[15px] font-extrabold tracking-tight sm:inline">
             Introduction to AI
+          </span>
+          <span
+            className="rounded-md border border-[var(--v2-amber)] bg-[var(--v2-amber-bg)] px-1.5 py-0.5 font-mono text-[9.5px] font-extrabold uppercase tracking-[0.1em] text-[var(--v2-amber)]"
+            aria-label="V2 Beta"
+          >
+            V2 BETA
           </span>
         </button>
 
