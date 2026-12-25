@@ -1625,5 +1625,5 @@ const DIAGRAMS: Record<string, (props: { color: string }) => ReactNode> = {
 export function Diagram({ id, color }: { id: string; color: string }) {
   const Cmp = DIAGRAMS[id];
   if (!Cmp) return null;
-  return <>{Cmp({ color })}</>;
+  return <Cmp key={id} color={color} />;
 }
