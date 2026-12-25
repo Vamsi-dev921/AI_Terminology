@@ -216,10 +216,10 @@ export function V2App({
       data-v2-theme={theme}
     >
       {/* Topbar */}
-      <header className="sticky top-0 z-30 flex h-[54px] shrink-0 items-center gap-3 border-b border-[var(--v2-border-soft)] bg-[var(--v2-paper)]/95 px-3 backdrop-blur sm:px-5">
+      <header className="sticky top-0 z-30 flex h-[54px] shrink-0 items-center gap-2 border-b border-[var(--v2-border-soft)] bg-[var(--v2-paper)]/95 px-2.5 backdrop-blur sm:gap-3 sm:px-5">
         <button
           type="button"
-          className="v2-btn-ghost lg:hidden"
+          className="v2-btn-ghost shrink-0 lg:hidden"
           onClick={() => setSidebarOpen(true)}
           aria-label="Open course menu"
         >
@@ -229,10 +229,10 @@ export function V2App({
         <button
           type="button"
           onClick={() => go({ kind: "topic", id: "tokens", step: 0 })}
-          className="flex shrink-0 items-center gap-2 text-left"
+          className="flex shrink-0 items-center gap-1.5 text-left sm:gap-2"
         >
           <span
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--v2-border)] bg-[var(--v2-mint-cta)] font-mono text-[12px] font-black text-[#122119]"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--v2-border)] bg-[var(--v2-mint-cta)] font-mono text-[12px] font-black text-[#122119]"
             style={{ boxShadow: "1.5px 1.5px 0 var(--v2-shadow)" }}
             aria-hidden="true"
           >
@@ -242,7 +242,7 @@ export function V2App({
             AI Inference Engineering
           </span>
           <span
-            className="rounded-md border border-[var(--v2-amber)] bg-[var(--v2-amber-bg)] px-1.5 py-0.5 font-mono text-[9.5px] font-extrabold uppercase tracking-[0.1em] text-[var(--v2-amber)]"
+            className="hidden rounded-md border border-[var(--v2-amber)] bg-[var(--v2-amber-bg)] px-1.5 py-0.5 font-mono text-[9.5px] font-extrabold uppercase tracking-[0.1em] text-[var(--v2-amber)] sm:inline-block"
             aria-label="V2 Beta"
           >
             V2 BETA
@@ -253,7 +253,7 @@ export function V2App({
         <button
           type="button"
           onClick={() => setSearchOpen(true)}
-          className="mx-auto flex h-8 w-full max-w-[360px] items-center gap-2 rounded-lg border border-[var(--v2-border-soft)] bg-[var(--v2-surface)] px-3 font-mono text-[12px] text-[var(--v2-muted)] transition-colors hover:border-[var(--v2-border)] hover:text-[var(--v2-ink)]"
+          className="mx-auto flex h-8 min-w-0 flex-1 max-w-[360px] items-center gap-2 rounded-lg border border-[var(--v2-border-soft)] bg-[var(--v2-surface)] px-2.5 font-mono text-[12px] text-[var(--v2-muted)] transition-colors hover:border-[var(--v2-border)] hover:text-[var(--v2-ink)] sm:px-3"
           aria-label="Search lessons (Ctrl+K)"
         >
           <IconSearch size={14} />
