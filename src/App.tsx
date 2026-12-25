@@ -5,7 +5,7 @@ import { Diagram } from "./diagrams";
 /* ============================================================
    Introduction to AI — course player
    Shell: course sidebar · persistent animated stage · narrative rail
-   Each lesson is a step-by-step playback over one live scene
+   Each lesson is a step-by-step playback over one {step === 2 ? "interactive — try it" : "supporting visual"}
    (the lesson's interactive diagram, mounted once per lesson).
    ============================================================ */
 
@@ -82,7 +82,7 @@ interface StepDef {
   hint: string; // stage HUD caption while this step is active
 }
 const STEPS: StepDef[] = [
-  { key: "idea", label: "The idea", hint: "watch the scene — this is the whole concept in one picture" },
+  { key: "idea", label: "The idea", hint: "read first — the visual on the right just supports the idea" },
   { key: "how", label: "How it works", hint: "the mechanism behind the picture" },
   { key: "play", label: "Play with it", hint: "your turn — drag, tap, break it" },
   { key: "numbers", label: "By the numbers", hint: "one concrete calculation to anchor it" },
@@ -630,7 +630,7 @@ function LessonPlayer(props: {
         )}
         <span className="ml-auto hidden font-mono text-[11px] text-[var(--dim)] md:block">← → arrow keys step through</span>
       </div>
-      <h1 className="mt-2.5 text-[30px] font-extrabold leading-[1.05] sm:text-4xl xl:text-[52px] 2xl:text-[64px]">{t.title}</h1>
+      <h1 className="mt-2.5 text-[28px] font-extrabold leading-[1.08] sm:text-[34px] xl:text-[40px] 2xl:text-[46px]">{t.title}</h1>
       <p className="mt-1.5 text-[15.5px] text-[var(--dim)] sm:text-[17px] 2xl:text-[20px]">{t.tagline}</p>
 
       {/* numbered step timeline */}
@@ -679,11 +679,11 @@ function LessonPlayer(props: {
       </ol>
 
       {/* stage + narrative rail */}
-      <div className="mt-4 grid flex-1 items-stretch gap-4 lg:min-h-0 xl:grid-cols-[minmax(0,1fr)_clamp(380px,27vw,580px)] 2xl:gap-6">
+      <div className="mt-4 grid flex-1 items-stretch gap-4 lg:min-h-0 xl:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] 2xl:gap-6">
         {/* ---- the stage: one persistent animated scene per lesson ---- */}
         <section
           aria-label={`Interactive scene: ${t.title}`}
-          className="stage-panel relative flex min-h-0 flex-col overflow-hidden rounded-3xl border p-4 sm:p-6 2xl:p-9"
+          className="stage-panel relative order-2 flex min-h-0 flex-col overflow-hidden rounded-3xl border p-4 sm:p-5 2xl:p-7"
           style={{ borderColor: `${color}3d` }}
         >
           <div className="stage-flow" aria-hidden="true" style={{ ["--stage-color" as string]: color }} />
@@ -695,19 +695,21 @@ function LessonPlayer(props: {
               {props.learned && <HudChip color="#34d399">✓ LEARNED</HudChip>}
               <span className="ml-auto flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.16em] text-[var(--dim)]">
                 <span className="live-dot" style={{ background: color }} aria-hidden="true" />
-                live scene
+                {step === 2 ? "interactive — try it" : "supporting visual"}
               </span>
             </div>
 
             {/* Diagram is a component (never called as a function — hooks).
                 Keyed by lesson only, so its state survives step changes. */}
             <div
-              className={`step-scene mt-4 flex flex-1 flex-col justify-center rounded-2xl border bg-[#0a1120]/85 p-4 transition-shadow duration-500 sm:p-6 2xl:p-10 ${
+              className={`step-scene mt-4 flex flex-1 flex-col justify-center rounded-2xl border bg-[#0a1120]/85 p-4 transition-all duration-500 sm:p-5 2xl:p-7 ${
                 step === 2 ? "stage-focus" : ""
               }`}
               style={{
                 borderColor: step === 2 ? `${color}88` : "rgba(148,167,196,0.14)",
                 ["--stage-color" as string]: color,
+                filter: step === 2 ? "none" : "saturate(0.45) brightness(0.82)",
+                opacity: step === 2 ? 1 : 0.88,
               }}
             >
               <div className="stage-zoom"><Diagram key={t.id} id={t.id} color={color} /></div>
@@ -722,7 +724,7 @@ function LessonPlayer(props: {
         </section>
 
         {/* ---- narrative rail: one idea per step ---- */}
-        <section aria-label="Lesson narrative" className="flex min-w-0 flex-col rounded-3xl border border-white/[0.09] bg-white/[0.025] p-5 sm:p-6 2xl:p-9">
+        <section aria-label="Lesson narrative" className="order-1 flex min-w-0 flex-col rounded-3xl border border-white/[0.12] bg-white/[0.04] p-6 sm:p-8 2xl:p-11">
           <div key={step} className="step-enter">
             <p className="font-mono text-[11px] uppercase tracking-[0.22em]" style={{ color }}>
               Step {step + 1} · {STEPS[step]!.label}
@@ -909,13 +911,13 @@ function StepBody(props: {
 }) {
   const t = props.topic;
   const color = props.color;
-  const para = "text-[15.5px] leading-[1.75] text-[#d7e4f7] 2xl:text-[18px]";
+  const para = "max-w-[66ch] text-[17px] leading-[1.82] text-[#e2ecfa] 2xl:text-[19px]";
 
   switch (props.step) {
     case 0:
       return (
         <div className="mt-3">
-          <h2 className="text-[22px] font-extrabold leading-snug 2xl:text-[28px]">{t.tagline}</h2>
+          <h2 className="text-[25px] font-extrabold leading-snug 2xl:text-[30px]">{t.tagline}</h2>
           <p className={`${para} mt-3`}>{t.explain[0]}</p>
           <Insight color={color} title="💡 Think of it like…">
             {t.analogy}
@@ -925,7 +927,7 @@ function StepBody(props: {
     case 1:
       return (
         <div className="mt-3 space-y-4">
-          <h2 className="text-[22px] font-extrabold leading-snug 2xl:text-[28px]">The mechanism</h2>
+          <h2 className="text-[25px] font-extrabold leading-snug 2xl:text-[30px]">The mechanism</h2>
           {(t.explain.length > 1 ? t.explain.slice(1) : t.explain).map((p, i) => (
             <p key={i} className={para}>
               {p}
@@ -936,9 +938,9 @@ function StepBody(props: {
     case 2:
       return (
         <div className="mt-3">
-          <h2 className="text-[22px] font-extrabold leading-snug 2xl:text-[28px]">Now touch it</h2>
+          <h2 className="text-[25px] font-extrabold leading-snug 2xl:text-[30px]">Now touch it</h2>
           <p className={`${para} mt-3`}>
-            The scene on the stage is not a picture — it's a working model of {t.title.toLowerCase()}. Move every
+            The visual is not a picture — it's a working model of {t.title.toLowerCase()}. Move every
             control and watch what changes, then push it to an extreme: smallest, largest, fastest. The edge cases
             are where the concept clicks.
           </p>
@@ -951,7 +953,7 @@ function StepBody(props: {
     case 3:
       return (
         <div className="mt-3">
-          <h2 className="text-[22px] font-extrabold leading-snug 2xl:text-[28px]">🔢 {t.exampleTitle}</h2>
+          <h2 className="text-[25px] font-extrabold leading-snug 2xl:text-[30px]">🔢 {t.exampleTitle}</h2>
           <p className={`${para} mt-3`}>{t.example}</p>
           <Insight color={color} title="📌 Anchor number">
             Keep this one calculation in your head and {t.title.toLowerCase()} stops being abstract — it's the
@@ -962,10 +964,10 @@ function StepBody(props: {
     case 4:
       return (
         <div className="mt-3">
-          <h2 className="text-[22px] font-extrabold leading-snug 2xl:text-[28px]">Why it matters · trade-offs</h2>
+          <h2 className="text-[25px] font-extrabold leading-snug 2xl:text-[30px]">Why it matters · trade-offs</h2>
           <ul className="mt-4 space-y-3">
             {t.tradeoffs.map((x) => (
-              <li key={x} className="flex gap-2.5 text-[15px] leading-relaxed text-[#d7e4f7]">
+              <li key={x} className="flex gap-2.5 max-w-[66ch] text-[16.5px] leading-[1.75] text-[#e2ecfa]">
                 <span className="mt-0.5 shrink-0 font-bold" style={{ color }} aria-hidden="true">
                   ▸
                 </span>
@@ -978,14 +980,14 @@ function StepBody(props: {
     case 5:
       return (
         <div className="mt-3">
-          <h2 className="text-[22px] font-extrabold leading-snug 2xl:text-[28px]">🧠 One question</h2>
+          <h2 className="text-[25px] font-extrabold leading-snug 2xl:text-[30px]">🧠 One question</h2>
           <CheckQuestion key={t.id} topic={t} color={color} />
         </div>
       );
     default:
       return (
         <div className="mt-3">
-          <h2 className="text-[22px] font-extrabold leading-snug 2xl:text-[28px]">🎯 {t.title}, compressed</h2>
+          <h2 className="text-[25px] font-extrabold leading-snug 2xl:text-[30px]">🎯 {t.title}, compressed</h2>
           <p className={`${para} mt-3`}>
             <strong className="text-white">{t.tagline}.</strong> {t.analogy}
           </p>
@@ -1260,7 +1262,7 @@ function TopicCard(props: { topic: Topic; learned: boolean; onOpen: (id: string,
       <div className="mt-2 text-[18px] font-bold leading-snug">{t.title}</div>
       <p className="mt-1 text-[13px] leading-relaxed text-[var(--dim)]">{t.tagline}</p>
       <div className="mt-auto pt-3 font-mono text-[11px] text-[var(--dim)]">
-        ~{t.mins} min · {STEPS.length} steps · live scene
+        ~{t.mins} min · {STEPS.length} steps
       </div>
     </button>
   );
