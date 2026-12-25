@@ -263,3 +263,75 @@
     animation: none;
   }
 }
+
+/* Warm-paper & espresso-dark restyling for Simulator & Blueprint modals inside V2 */
+.v2-modal-paper {
+  --text: var(--v2-ink);
+  --dim: var(--v2-muted);
+  --surface: var(--v2-surface-alt);
+  --surface2: var(--v2-paper-deep);
+  --border: var(--v2-border-soft);
+  background: var(--v2-surface);
+  color: var(--v2-ink);
+  border: 1.5px solid var(--v2-border);
+  box-shadow: 5px 5px 0 var(--v2-shadow);
+}
+
+/* Adapt V1 Diagram controls (Tailwind dark classes) to warm paper light mode */
+.v2-root:not([data-v2-theme="dark"]) .v2-sim-body {
+  color: var(--v2-ink);
+}
+.v2-root:not([data-v2-theme="dark"]) .v2-sim-body [class*="bg-white/"],
+.v2-root:not([data-v2-theme="dark"]) .v2-sim-body [class*="bg-black/"] {
+  background-color: var(--v2-paper) !important;
+  border-color: var(--v2-border-soft) !important;
+  color: var(--v2-ink) !important;
+}
+.v2-root:not([data-v2-theme="dark"]) .v2-sim-body input[type="text"],
+.v2-root:not([data-v2-theme="dark"]) .v2-sim-body textarea {
+  background-color: #fffdf9 !important;
+  border-color: var(--v2-border) !important;
+  color: var(--v2-ink) !important;
+}
+.v2-root:not([data-v2-theme="dark"]) .v2-sim-body .diag-range::-webkit-slider-runnable-track {
+  background: rgba(31, 27, 22, 0.22);
+}
+.v2-root:not([data-v2-theme="dark"]) .v2-sim-body .diag-range::-webkit-slider-thumb {
+  background: var(--v2-ink);
+  border-color: var(--v2-paper);
+  box-shadow: 0 0 0 1.5px var(--v2-ink);
+}
+
+/* Restyle FlowCanvas Blueprint inside V2 to warm paper / espresso card framing */
+.v2-blueprint-body .flow-shell {
+  background: var(--v2-paper) !important;
+  border: 1.25px solid var(--v2-border) !important;
+  box-shadow: none !important;
+  border-radius: 14px !important;
+}
+.v2-root:not([data-v2-theme="dark"]) .v2-blueprint-body .flow-shell h2,
+.v2-root:not([data-v2-theme="dark"]) .v2-blueprint-body .flow-shell strong {
+  color: var(--v2-ink) !important;
+}
+.v2-root:not([data-v2-theme="dark"]) .v2-blueprint-body .flow-shell button {
+  background: var(--v2-surface) !important;
+  color: var(--v2-ink) !important;
+  border-color: var(--v2-border) !important;
+}
+.v2-root:not([data-v2-theme="dark"]) .v2-blueprint-body .flow-shell > div:first-child {
+  border-bottom-color: var(--v2-border-soft) !important;
+  background: var(--v2-surface) !important;
+}
+.v2-root:not([data-v2-theme="dark"]) .v2-blueprint-body .flow-shell > div:last-child {
+  border-top-color: var(--v2-border-soft) !important;
+  background: var(--v2-surface) !important;
+  color: var(--v2-ink-soft) !important;
+}
+.v2-root:not([data-v2-theme="dark"]) .v2-blueprint-body .flow-shell > div:last-child span {
+  color: var(--v2-ink-soft);
+}
+.v2-root:not([data-v2-theme="dark"]) .v2-blueprint-body .flow-shell svg {
+  background: #101828;
+  border-radius: 12px;
+  border: 1.25px solid var(--v2-border);
+}

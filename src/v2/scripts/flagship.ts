@@ -261,7 +261,7 @@ const KV_CACHE_SCRIPT: V2LessonScript = {
       links: [
         { id: "n-k", from: "newtok", to: "kv", tone: "amber", label: "append K/V", flow: true },
         { id: "k-g", from: "kv", to: "gpu", tone: "lavender", label: "reuse notes", flow: true },
-        { id: "n-g", from: "newtok", to: "gpu", tone: "sky", dashed: true, label: "Query", arc: -90, flow: true },
+        { id: "n-g", from: "newtok", to: "gpu", tone: "sky", dashed: true, label: "Query", arc: 190, flow: true },
       ],
       legend: [
         { label: "New token", tone: "amber" },

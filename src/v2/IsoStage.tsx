@@ -9,62 +9,69 @@ interface PaletteStops {
   pillBg: string;
   pillText: string;
   dot: string;
+  accent: string;
 }
 
 const LIGHT_PALETTE: Record<IsoTone, PaletteStops> = {
   sky: {
-    top: "#dbeeff",
-    left: "#bad8f5",
-    right: "#9ec4ea",
-    stroke: "#1f3246",
-    pillBg: "#dbeeff",
-    pillText: "#16466d",
+    top: "#e2f0ff",
+    left: "#b7d7f7",
+    right: "#8eb9e6",
+    stroke: "#1c2f42",
+    pillBg: "#dceeff",
+    pillText: "#134269",
     dot: "#25689e",
+    accent: "#3b87c4",
   },
   amber: {
-    top: "#fee9cc",
-    left: "#f6cf99",
-    right: "#ebb774",
-    stroke: "#462f12",
-    pillBg: "#fee9cc",
-    pillText: "#7c4709",
+    top: "#ffedd4",
+    left: "#f6ce96",
+    right: "#e3aa61",
+    stroke: "#422c10",
+    pillBg: "#feebd0",
+    pillText: "#734007",
     dot: "#b36a14",
+    accent: "#d18423",
   },
   sage: {
-    top: "#daf2e6",
-    left: "#b3e0c9",
-    right: "#93ceb0",
-    stroke: "#163b2a",
-    pillBg: "#daf2e6",
-    pillText: "#17573b",
+    top: "#def5e9",
+    left: "#aedfc7",
+    right: "#82c5a4",
+    stroke: "#143727",
+    pillBg: "#d8f2e4",
+    pillText: "#145236",
     dot: "#2d8a61",
+    accent: "#38a374",
   },
   lavender: {
-    top: "#ece4fb",
-    left: "#d2c3ee",
-    right: "#b9a6e0",
-    stroke: "#2d2148",
-    pillBg: "#ece4fb",
-    pillText: "#47317c",
+    top: "#efe7fd",
+    left: "#d0bfed",
+    right: "#ae96db",
+    stroke: "#291e43",
+    pillBg: "#ece3fa",
+    pillText: "#432c75",
     dot: "#664ca8",
+    accent: "#7d60c2",
   },
   rose: {
-    top: "#fbe0e5",
-    left: "#f2bcc6",
-    right: "#e59aa8",
-    stroke: "#4b1c25",
+    top: "#fce3e8",
+    left: "#f1b8c3",
+    right: "#df8e9e",
+    stroke: "#461922",
     pillBg: "#fbe0e5",
-    pillText: "#7f2333",
+    pillText: "#781f2f",
     dot: "#b84255",
+    accent: "#d15468",
   },
   slate: {
-    top: "#ede5da",
-    left: "#d8cec0",
-    right: "#c3b7a7",
-    stroke: "#2f2a24",
-    pillBg: "#ede5da",
-    pillText: "#494138",
+    top: "#f0e9df",
+    left: "#d6cbbd",
+    right: "#bcae9d",
+    stroke: "#2b2620",
+    pillBg: "#eee6db",
+    pillText: "#423a32",
     dot: "#706558",
+    accent: "#877a6b",
   },
 };
 
@@ -77,6 +84,7 @@ const DARK_PALETTE: Record<IsoTone, PaletteStops> = {
     pillBg: "#20364c",
     pillText: "#a9d4f7",
     dot: "#6cb8f2",
+    accent: "#6cb8f2",
   },
   amber: {
     top: "#5c462b",
@@ -86,6 +94,7 @@ const DARK_PALETTE: Record<IsoTone, PaletteStops> = {
     pillBg: "#49341d",
     pillText: "#fbd192",
     dot: "#f0b159",
+    accent: "#f0b159",
   },
   sage: {
     top: "#294d3d",
@@ -95,6 +104,7 @@ const DARK_PALETTE: Record<IsoTone, PaletteStops> = {
     pillBg: "#1b3a2d",
     pillText: "#9beac4",
     dot: "#5fd19d",
+    accent: "#5fd19d",
   },
   lavender: {
     top: "#433661",
@@ -104,6 +114,7 @@ const DARK_PALETTE: Record<IsoTone, PaletteStops> = {
     pillBg: "#33274f",
     pillText: "#d9cdfa",
     dot: "#b49ef0",
+    accent: "#b49ef0",
   },
   rose: {
     top: "#5a2e36",
@@ -113,6 +124,7 @@ const DARK_PALETTE: Record<IsoTone, PaletteStops> = {
     pillBg: "#472129",
     pillText: "#f8bac4",
     dot: "#ee8293",
+    accent: "#ee8293",
   },
   slate: {
     top: "#3e3932",
@@ -122,6 +134,7 @@ const DARK_PALETTE: Record<IsoTone, PaletteStops> = {
     pillBg: "#302b25",
     pillText: "#d9cfc2",
     dot: "#9e9385",
+    accent: "#9e9385",
   },
 };
 
@@ -136,6 +149,430 @@ function drawIsoBox(cx: number, cy: number, rx: number, ry: number, height: numb
   return { top, left, right };
 }
 
+/* ---------- Distinct, recognizable 3D isometric illustrations ---------- */
+
+/** Client laptop sitting on an isometric base pad */
+function LaptopGlyph({
+  x,
+  y,
+  scale,
+  p,
+  theme,
+  gradTop,
+  gradLeft,
+  gradRight,
+  faded,
+}: {
+  x: number;
+  y: number;
+  scale: number;
+  p: PaletteStops;
+  theme: "light" | "dark";
+  gradTop: string;
+  gradLeft: string;
+  gradRight: string;
+  faded?: boolean;
+}) {
+  const rx = 50 * scale;
+  const ry = 25 * scale;
+  const baseH = 9 * scale;
+  const base = drawIsoBox(x, y, rx, ry, baseH);
+  const screenBg = theme === "dark" ? "#191c22" : "#fbf8f3";
+  const dash = faded ? "4 3" : undefined;
+
+  // Isometric laptop tilted screen rising from back-left edge
+  const sx = x - 18 * scale;
+  const sy = y - baseH - 2 * scale;
+  const screenW = 36 * scale;
+  const screenH = 29 * scale;
+  const skewY = -12 * scale;
+
+  return (
+    <g>
+      <polygon points={base.left} fill={gradLeft} stroke={p.stroke} strokeWidth={1.3} strokeLinejoin="round" strokeDasharray={dash} />
+      <polygon points={base.right} fill={gradRight} stroke={p.stroke} strokeWidth={1.3} strokeLinejoin="round" strokeDasharray={dash} />
+      <polygon points={base.top} fill={gradTop} stroke={p.stroke} strokeWidth={1.3} strokeLinejoin="round" strokeDasharray={dash} />
+
+      {/* Keyboard deck shadow */}
+      <polygon
+        points={isoDiamond(x + 2 * scale, y - baseH - 1 * scale, 26 * scale, 12 * scale)}
+        fill={theme === "dark" ? "#2c3138" : "#e5ddd2"}
+        stroke={p.stroke}
+        strokeWidth={1.1}
+      />
+      {/* Tiny keyboard row lines */}
+      {[-4, 0, 4].map((o) => (
+        <line
+          key={o}
+          x1={x - 10 * scale + o * scale}
+          y1={y - baseH + 1 * scale + o * 0.55 * scale}
+          x2={x + 12 * scale + o * scale}
+          y2={y - baseH - 7 * scale + o * 0.55 * scale}
+          stroke={p.stroke}
+          strokeWidth={1.2}
+          opacity={0.45}
+          strokeLinecap="round"
+        />
+      ))}
+
+      {/* Laptop lid / screen bezel (angled 3D quad) */}
+      <g>
+        <path
+          d={`M ${sx} ${sy} L ${sx + screenW} ${sy + skewY} L ${sx + screenW} ${sy + skewY - screenH} L ${sx} ${sy - screenH} Z`}
+          fill={p.dot}
+          stroke={p.stroke}
+          strokeWidth={1.35}
+          strokeLinejoin="round"
+        />
+        {/* Inner display */}
+        <path
+          d={`M ${sx + 3 * scale} ${sy - 3 * scale} L ${sx + screenW - 3 * scale} ${sy + skewY - 3 * scale} L ${sx + screenW - 3 * scale} ${sy + skewY - screenH + 4 * scale} L ${sx + 3 * scale} ${sy - screenH + 4 * scale} Z`}
+          fill={screenBg}
+          stroke={p.stroke}
+          strokeWidth={0.9}
+        />
+        {/* Prompt / text lines on screen */}
+        <line x1={sx + 7 * scale} y1={sy - 20 * scale} x2={sx + 25 * scale} y2={sy - 26 * scale} stroke={p.dot} strokeWidth={2.2} strokeLinecap="round" />
+        <line x1={sx + 7 * scale} y1={sy - 14 * scale} x2={sx + 21 * scale} y2={sy - 18.5 * scale} stroke={p.stroke} strokeWidth={1.6} opacity={0.55} strokeLinecap="round" />
+        <line x1={sx + 7 * scale} y1={sy - 9 * scale} x2={sx + 16 * scale} y2={sy - 12 * scale} stroke={p.accent} strokeWidth={1.6} strokeLinecap="round" />
+      </g>
+    </g>
+  );
+}
+
+/** Real 3D GPU accelerator card / chip with gold pins, silicon die, & cooling fans */
+function GpuGlyph({
+  x,
+  y,
+  scale,
+  p,
+  theme,
+  gradTop,
+  gradLeft,
+  gradRight,
+  faded,
+}: {
+  x: number;
+  y: number;
+  scale: number;
+  p: PaletteStops;
+  theme: "light" | "dark";
+  gradTop: string;
+  gradLeft: string;
+  gradRight: string;
+  faded?: boolean;
+}) {
+  const rx = 56 * scale;
+  const ry = 27 * scale;
+  const h = 24 * scale;
+  const base = drawIsoBox(x, y, rx, ry, h);
+  const dash = faded ? "4 3" : undefined;
+  const darkMetal = theme === "dark" ? "#1e1b17" : "#2f2a24";
+  const goldPin = "#e0a938";
+
+  // Silicon die raised slightly on top center
+  const die = drawIsoBox(x, y - h - 2 * scale, 22 * scale, 11 * scale, 6 * scale);
+
+  return (
+    <g>
+      {/* PCIe gold edge connector pins sticking out front-left */}
+      {[-0.65, -0.45, -0.25, -0.05].map((t) => {
+        const px = x + t * rx;
+        const py = y + (1 + t) * ry;
+        return (
+          <line
+            key={t}
+            x1={px - 2 * scale}
+            y1={py + 1 * scale}
+            x2={px - 2 * scale}
+            y2={py + 6.5 * scale}
+            stroke={goldPin}
+            strokeWidth={2.4 * scale}
+            strokeLinecap="round"
+          />
+        );
+      })}
+
+      {/* Main GPU card housing */}
+      <polygon points={base.left} fill={gradLeft} stroke={p.stroke} strokeWidth={1.35} strokeLinejoin="round" strokeDasharray={dash} />
+      <polygon points={base.right} fill={gradRight} stroke={p.stroke} strokeWidth={1.35} strokeLinejoin="round" strokeDasharray={dash} />
+      <polygon points={base.top} fill={gradTop} stroke={p.stroke} strokeWidth={1.35} strokeLinejoin="round" strokeDasharray={dash} />
+
+      {/* Cooling exhaust grille fins on right side face */}
+      {[0.22, 0.42, 0.62, 0.8].map((t) => (
+        <line
+          key={t}
+          x1={x + rx * t}
+          y1={y + ry * (1 - t) - 4 * scale}
+          x2={x + rx * t}
+          y2={y + ry * (1 - t) - h + 4 * scale}
+          stroke={p.stroke}
+          strokeWidth={1.5}
+          opacity={0.45}
+          strokeLinecap="round"
+        />
+      ))}
+
+      {/* Power / status LED strip on front-left */}
+      <circle cx={x - rx * 0.72} cy={y + ry * 0.28 - h * 0.52} r={2.8 * scale} fill="#38b87c" stroke={p.stroke} strokeWidth={0.8} />
+      <circle cx={x - rx * 0.56} cy={y + ry * 0.44 - h * 0.52} r={2.4 * scale} fill="#f0b159" stroke={p.stroke} strokeWidth={0.8} />
+
+      {/* Twin heatsink / cooling fan rings on top face */}
+      {[-22, 22].map((dx) => (
+        <g key={dx} transform={`translate(${x + dx * scale}, ${y - h + (dx < 0 ? 4 : -4) * scale})`}>
+          <ellipse cx={0} cy={0} rx={12 * scale} ry={6.5 * scale} fill={darkMetal} opacity={0.22} stroke={p.stroke} strokeWidth={1.1} />
+          <ellipse cx={0} cy={0} rx={7 * scale} ry={3.8 * scale} fill="none" stroke={p.stroke} strokeWidth={0.9} opacity={0.55} />
+          <circle cx={0} cy={0} r={2.1 * scale} fill={p.dot} />
+        </g>
+      ))}
+
+      {/* Central raised silicon GPU compute die */}
+      <g>
+        <polygon points={die.left} fill={p.dot} stroke={p.stroke} strokeWidth={1.15} strokeLinejoin="round" />
+        <polygon points={die.right} fill={darkMetal} opacity={0.85} stroke={p.stroke} strokeWidth={1.15} strokeLinejoin="round" />
+        <polygon points={die.top} fill={theme === "dark" ? "#3b352d" : "#fbf6ef"} stroke={p.stroke} strokeWidth={1.15} strokeLinejoin="round" />
+        {/* Tiny tensor core matrix dots on die */}
+        <polygon points={isoDiamond(x, y - h - 8 * scale, 10 * scale, 5 * scale)} fill={p.dot} opacity={0.85} />
+      </g>
+    </g>
+  );
+}
+
+/** Multi-platter 3D database cylinder with stacked rims, disk sheen & LED dots */
+function DatabaseGlyph({
+  x,
+  y,
+  scale,
+  p,
+  theme,
+  gradTop,
+  gradLeft,
+  gradRight,
+  faded,
+}: {
+  x: number;
+  y: number;
+  scale: number;
+  p: PaletteStops;
+  theme: "light" | "dark";
+  gradTop: string;
+  gradLeft: string;
+  gradRight: string;
+  faded?: boolean;
+}) {
+  const rx = 42 * scale;
+  const ry = 17 * scale;
+  const discH = 16 * scale;
+  const dash = faded ? "4 3" : undefined;
+  const layers = [0, 1, 2];
+
+  return (
+    <g>
+      {layers.map((i) => {
+        const ly = y - i * (discH + 1.5 * scale);
+        const isTop = i === layers.length - 1;
+        return (
+          <g key={i}>
+            {/* Cylinder slice body */}
+            <path
+              d={`M ${x - rx} ${ly - discH} L ${x - rx} ${ly} A ${rx} ${ry} 0 0 0 ${x + rx} ${ly} L ${x + rx} ${ly - discH} Z`}
+              fill={gradLeft}
+              stroke={p.stroke}
+              strokeWidth={1.3}
+              strokeDasharray={dash}
+            />
+            {/* Right-side shadow wrap */}
+            <path
+              d={`M ${x} ${ly - discH + ry} L ${x} ${ly + ry} A ${rx} ${ry} 0 0 0 ${x + rx} ${ly} L ${x + rx} ${ly - discH} A ${rx} ${ry} 0 0 1 ${x} ${ly - discH + ry} Z`}
+              fill={gradRight}
+              opacity={0.72}
+              stroke="none"
+            />
+            {/* Specular front highlight streak */}
+            <path
+              d={`M ${x - rx * 0.55} ${ly - discH + ry * 0.62} L ${x - rx * 0.55} ${ly + ry * 0.62}`}
+              stroke={theme === "dark" ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.55)"}
+              strokeWidth={3.2 * scale}
+              strokeLinecap="round"
+            />
+            {/* Status LED on front-left of each platter */}
+            <circle
+              cx={x - rx * 0.3}
+              cy={ly - discH * 0.42 + ry * 0.85}
+              r={2.4 * scale}
+              fill={i === 2 ? "#38b87c" : p.dot}
+              stroke={p.stroke}
+              strokeWidth={0.75}
+            />
+            {/* Platter lid */}
+            <ellipse
+              cx={x}
+              cy={ly - discH}
+              rx={rx}
+              ry={ry}
+              fill={isTop ? gradTop : gradLeft}
+              stroke={p.stroke}
+              strokeWidth={1.3}
+              strokeDasharray={dash}
+            />
+            {isTop && (
+              <g pointerEvents="none">
+                <ellipse cx={x} cy={ly - discH} rx={rx * 0.62} ry={ry * 0.62} fill="none" stroke={p.stroke} strokeWidth={1} opacity={0.35} />
+                <ellipse cx={x} cy={ly - discH} rx={rx * 0.28} ry={ry * 0.28} fill={p.dot} opacity={0.28} stroke={p.stroke} strokeWidth={0.9} />
+              </g>
+            )}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+/** Real isometric network / gating router puck with 4-way switch arrows & antennas */
+function RouterGlyph({
+  x,
+  y,
+  scale,
+  p,
+  theme,
+  gradTop,
+  gradLeft,
+  gradRight,
+  faded,
+}: {
+  x: number;
+  y: number;
+  scale: number;
+  p: PaletteStops;
+  theme: "light" | "dark";
+  gradTop: string;
+  gradLeft: string;
+  gradRight: string;
+  faded?: boolean;
+}) {
+  const rx = 44 * scale;
+  const ry = 21 * scale;
+  const h = 20 * scale;
+  const dash = faded ? "4 3" : undefined;
+  const topY = y - h;
+
+  return (
+    <g>
+      {/* Twin tiny rear antennas */}
+      {[-16, 16].map((dx) => (
+        <g key={dx}>
+          <line
+            x1={x + dx * scale}
+            y1={topY - 8 * scale}
+            x2={x + dx * scale}
+            y2={topY - 26 * scale}
+            stroke={p.stroke}
+            strokeWidth={2.2 * scale}
+            strokeLinecap="round"
+          />
+          <circle cx={x + dx * scale} cy={topY - 27 * scale} r={2.8 * scale} fill={p.dot} stroke={p.stroke} strokeWidth={0.9} />
+        </g>
+      ))}
+
+      {/* Cylindrical puck body */}
+      <path
+        d={`M ${x - rx} ${topY} L ${x - rx} ${y} A ${rx} ${ry} 0 0 0 ${x + rx} ${y} L ${x + rx} ${topY} Z`}
+        fill={gradLeft}
+        stroke={p.stroke}
+        strokeWidth={1.35}
+        strokeDasharray={dash}
+      />
+      <path
+        d={`M ${x} ${topY + ry} L ${x} ${y + ry} A ${rx} ${ry} 0 0 0 ${x + rx} ${y} L ${x + rx} ${topY} A ${rx} ${ry} 0 0 1 ${x} ${topY + ry} Z`}
+        fill={gradRight}
+        opacity={0.75}
+      />
+
+      {/* Front RJ45 port indicators */}
+      {[-18, -6, 6].map((dx) => (
+        <rect
+          key={dx}
+          x={x + dx * scale}
+          y={y - 7 * scale + Math.abs(dx) * 0.08 * scale}
+          width={6 * scale}
+          height={5 * scale}
+          rx={1.2}
+          fill={theme === "dark" ? "#1f1c18" : "#2d2822"}
+          opacity={0.72}
+        />
+      ))}
+
+      {/* Top ellipse */}
+      <ellipse cx={x} cy={topY} rx={rx} ry={ry} fill={gradTop} stroke={p.stroke} strokeWidth={1.35} strokeDasharray={dash} />
+
+      {/* Crisp 4-way routing arrows icon on top */}
+      <g stroke={p.dot} strokeWidth={2.2 * scale} strokeLinecap="round" strokeLinejoin="round" fill="none">
+        <line x1={x - 19 * scale} y1={topY} x2={x + 19 * scale} y2={topY} />
+        <polyline points={`${x + 13 * scale},${topY - 4 * scale} ${x + 19 * scale},${topY} ${x + 13 * scale},${topY + 4 * scale}`} />
+        <polyline points={`${x - 13 * scale},${topY - 4 * scale} ${x - 19 * scale},${topY} ${x - 13 * scale},${topY + 4 * scale}`} />
+        <line x1={x} y1={topY - 10 * scale} x2={x} y2={topY + 10 * scale} />
+        <polyline points={`${x - 4.5 * scale},${topY - 6 * scale} ${x},${topY - 10 * scale} ${x + 4.5 * scale},${topY - 6 * scale}`} />
+        <polyline points={`${x - 4.5 * scale},${topY + 6 * scale} ${x},${topY + 10 * scale} ${x + 4.5 * scale},${topY + 6 * scale}`} />
+      </g>
+    </g>
+  );
+}
+
+/** Discrete beveled LEGO-like token / page tile */
+function TokenGlyph({
+  x,
+  y,
+  w,
+  h,
+  p,
+  theme,
+  gradTop,
+  gradLeft,
+  gradRight,
+  faded,
+}: {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  p: PaletteStops;
+  theme: "light" | "dark";
+  gradTop: string;
+  gradLeft: string;
+  gradRight: string;
+  faded?: boolean;
+}) {
+  const rx = 40 * w;
+  const ry = 19 * w;
+  const height = 16 * h;
+  const box = drawIsoBox(x, y, rx, ry, height);
+  const dash = faded ? "4 3" : undefined;
+
+  return (
+    <g>
+      <polygon points={box.left} fill={gradLeft} stroke={p.stroke} strokeWidth={1.3} strokeLinejoin="round" strokeDasharray={dash} />
+      <polygon points={box.right} fill={gradRight} stroke={p.stroke} strokeWidth={1.3} strokeLinejoin="round" strokeDasharray={dash} />
+      <polygon points={box.top} fill={gradTop} stroke={p.stroke} strokeWidth={1.3} strokeLinejoin="round" strokeDasharray={dash} />
+      {/* Subtle inner tile studs / segmentation notch */}
+      <g opacity={0.55} pointerEvents="none">
+        {[-0.36, 0, 0.36].map((t) => (
+          <ellipse
+            key={t}
+            cx={x + t * rx}
+            cy={y - height - t * ry * 0.16}
+            rx={6 * Math.min(w, 1.3)}
+            ry={3 * Math.min(w, 1.3)}
+            fill={theme === "dark" ? "#f4ede3" : p.dot}
+            opacity={0.4}
+            stroke={p.stroke}
+            strokeWidth={0.85}
+          />
+        ))}
+      </g>
+    </g>
+  );
+}
+
 function EntityGlyph({
   ent,
   p,
@@ -148,9 +585,7 @@ function EntityGlyph({
   uid: string;
 }) {
   const { x, y, kind } = ent;
-  const rx = (ent.w ?? 1) * (kind === "server" ? 50 : kind === "crowd" ? 66 : kind === "token" ? 36 : 56);
-  const ry = (ent.w ?? 1) * (kind === "server" ? 26 : kind === "crowd" ? 32 : kind === "token" ? 18 : 28);
-  const h = (ent.h ?? 1) * (kind === "server" ? 44 : kind === "db" ? 46 : kind === "router" ? 24 : kind === "token" ? 14 : 16);
+  const scale = ent.w ?? 1;
   const textMain = theme === "dark" ? "#f4ede3" : "#1f1b16";
   const textSub = theme === "dark" ? "#bfb4a5" : "#5e5347";
   const gradTop = `url(#${uid}-${ent.tone}-t)`;
@@ -158,15 +593,12 @@ function EntityGlyph({
   const gradRight = `url(#${uid}-${ent.tone}-r)`;
 
   if (kind === "panel") {
-    const pw = (ent.w ?? 1) * 184;
+    const pw = (ent.w ?? 1) * 196;
     const ph = (ent.h ?? 1) * (36 + (ent.lines?.length ?? 1) * 17);
     const px = x - pw / 2;
     const py = y - ph / 2;
     return (
-      <g
-        className={ent.isNew ? "v2-ent-enter" : undefined}
-        opacity={ent.faded ? 0.55 : 1}
-      >
+      <g className={ent.isNew ? "v2-ent-enter" : undefined} opacity={ent.faded ? 0.55 : 1}>
         <rect
           x={px + 3}
           y={py + 3}
@@ -183,7 +615,7 @@ function EntityGlyph({
           rx={10}
           fill={theme === "dark" ? "#2d2822" : "#fbf6ef"}
           stroke={p.stroke}
-          strokeWidth={1.3}
+          strokeWidth={1.35}
           strokeDasharray={ent.faded ? "4 3" : undefined}
         />
         <rect x={px} y={py} width={pw} height={6} rx={3} fill={p.dot} />
@@ -215,149 +647,134 @@ function EntityGlyph({
     );
   }
 
-  const box = drawIsoBox(x, y, rx, ry, h);
-  const labelY = y + ry + 16;
+  const ry = (ent.w ?? 1) * (kind === "crowd" ? 32 : 27);
+  const topClearance =
+    kind === "db"
+      ? 52 * scale + ry
+      : kind === "slab"
+        ? 44 * scale + ry * 0.65
+        : kind === "router"
+          ? 48 * scale + ry * 0.55
+          : kind === "server"
+            ? 36 * scale + ry * 0.9
+            : 24 * (ent.h ?? 1) + ry;
+
+  const labelY = y + ry + (kind === "server" ? 19 : 16);
 
   return (
-    <g
-      className={ent.isNew ? "v2-ent-enter" : undefined}
-      opacity={ent.faded ? 0.45 : 1}
-    >
-      {/* Ground soft contact shadow */}
+    <g className={ent.isNew ? "v2-ent-enter" : undefined} opacity={ent.faded ? 0.52 : 1}>
+      {/* Contact shadow */}
       <ellipse
         cx={x}
-        cy={y + 6}
-        rx={rx * 0.92}
-        ry={ry * 0.84}
-        fill={theme === "dark" ? "rgba(0,0,0,0.34)" : "rgba(31,27,22,0.11)"}
+        cy={y + 7}
+        rx={(kind === "server" ? 54 : kind === "crowd" ? 66 : 46) * scale}
+        ry={(kind === "crowd" ? 30 : 22) * scale}
+        fill={theme === "dark" ? "rgba(0,0,0,0.34)" : "rgba(31,27,22,0.12)"}
       />
 
-      {kind === "db" ? (
-        <g>
-          <path
-            d={`M ${x - rx * 0.78} ${y - h} L ${x - rx * 0.78} ${y} A ${rx * 0.78} ${ry * 0.78} 0 0 0 ${x + rx * 0.78} ${y} L ${x + rx * 0.78} ${y - h} Z`}
-            fill={gradLeft}
-            stroke={p.stroke}
-            strokeWidth={1.3}
-            strokeDasharray={ent.faded ? "4 3" : undefined}
-          />
-          <path
-            d={`M ${x} ${y - h + ry * 0.78} L ${x} ${y + ry * 0.78} A ${rx * 0.78} ${ry * 0.78} 0 0 0 ${x + rx * 0.78} ${y} L ${x + rx * 0.78} ${y - h} A ${rx * 0.78} ${ry * 0.78} 0 0 1 ${x} ${y - h + ry * 0.78} Z`}
-            fill={gradRight}
-            stroke="none"
-          />
-          {/* horizontal memory rings */}
-          {[0.38, 0.7].map((t) => (
-            <path
-              key={t}
-              d={`M ${x - rx * 0.78} ${y - h * t} A ${rx * 0.78} ${ry * 0.78} 0 0 0 ${x + rx * 0.78} ${y - h * t}`}
-              fill="none"
-              stroke={p.stroke}
-              strokeWidth={1}
-              opacity={0.35}
-            />
-          ))}
-          <ellipse
-            cx={x}
-            cy={y - h}
-            rx={rx * 0.78}
-            ry={ry * 0.78}
-            fill={gradTop}
-            stroke={p.stroke}
-            strokeWidth={1.3}
-          />
-          {/* inner disk line */}
-          <ellipse
-            cx={x}
-            cy={y - h}
-            rx={rx * 0.42}
-            ry={ry * 0.42}
-            fill="none"
-            stroke={p.stroke}
-            strokeWidth={1}
-            opacity={0.32}
-          />
-        </g>
-      ) : (
-        <g>
-          <polygon points={box.left} fill={gradLeft} stroke={p.stroke} strokeWidth={1.3} strokeLinejoin="round" strokeDasharray={ent.faded ? "4 3" : undefined} />
-          <polygon points={box.right} fill={gradRight} stroke={p.stroke} strokeWidth={1.3} strokeLinejoin="round" strokeDasharray={ent.faded ? "4 3" : undefined} />
-          <polygon points={box.top} fill={gradTop} stroke={p.stroke} strokeWidth={1.3} strokeLinejoin="round" strokeDasharray={ent.faded ? "4 3" : undefined} />
-
-          {/* Details per kind */}
-          {kind === "server" && (
-            <g opacity={0.65} pointerEvents="none">
-              {[0.32, 0.54, 0.76].map((t) => (
-                <line
-                  key={t}
-                  x1={x + 8}
-                  y1={y + ry * 0.45 - h * t}
-                  x2={x + rx * 0.72}
-                  y2={y + ry * 0.1 - h * t}
-                  stroke={p.stroke}
-                  strokeWidth={1.5}
-                  strokeLinecap="round"
-                />
-              ))}
-              {/* top chip grid */}
-              <polygon
-                points={isoDiamond(x, y - h, rx * 0.42, ry * 0.42)}
-                fill="none"
-                stroke={p.stroke}
-                strokeWidth={1.1}
-                opacity={0.55}
-              />
-            </g>
-          )}
-
-          {kind === "router" && (
-            <g pointerEvents="none">
-              <circle cx={x} cy={y - h} r={6} fill={p.dot} />
-              <line x1={x - 16} y1={y - h} x2={x + 16} y2={y - h} stroke={p.stroke} strokeWidth={1.2} />
-              <line x1={x} y1={y - h - 9} x2={x} y2={y - h + 9} stroke={p.stroke} strokeWidth={1.2} />
-            </g>
-          )}
-
-          {kind === "crowd" && (
-            <g pointerEvents="none">
-              {[
-                [-20, -4],
-                [0, -10],
-                [20, -4],
-                [-10, 5],
-                [12, 5],
-              ].map(([dx, dy], i) => (
-                <g key={i} transform={`translate(${x + dx!}, ${y - h + dy!})`}>
-                  <ellipse cx={0} cy={1} rx={4.5} ry={2.4} fill="rgba(31,27,22,0.18)" />
-                  <path d="M -4 0 C -4 -6, 4 -6, 4 0 Z" fill={p.dot} stroke={p.stroke} strokeWidth={0.9} />
-                  <circle cx={0} cy={-8} r={3.1} fill={theme === "dark" ? "#f4ede3" : "#fbf6ef"} stroke={p.stroke} strokeWidth={0.9} />
-                </g>
-              ))}
-            </g>
-          )}
-
-          {kind === "slab" && (
-            <g pointerEvents="none" opacity={0.8}>
-              <rect
-                x={x - 14}
-                y={y - h - 14}
-                width={28}
-                height={18}
-                rx={3}
-                fill={theme === "dark" ? "#1f1c18" : "#fbf6ef"}
-                stroke={p.stroke}
-                strokeWidth={1.2}
-              />
-              <line x1={x - 9} y1={y - h - 8} x2={x + 9} y2={y - h - 8} stroke={p.dot} strokeWidth={1.5} strokeLinecap="round" />
-              <line x1={x - 9} y1={y - h - 3} x2={x + 3} y2={y - h - 3} stroke={p.stroke} strokeWidth={1.2} opacity={0.5} strokeLinecap="round" />
-            </g>
-          )}
-        </g>
+      {kind === "db" && (
+        <DatabaseGlyph
+          x={x}
+          y={y}
+          scale={scale}
+          p={p}
+          theme={theme}
+          gradTop={gradTop}
+          gradLeft={gradLeft}
+          gradRight={gradRight}
+          faded={ent.faded}
+        />
       )}
 
-      {/* Optional utilization bar on server/db */}
+      {kind === "server" && (
+        <GpuGlyph
+          x={x}
+          y={y}
+          scale={scale}
+          p={p}
+          theme={theme}
+          gradTop={gradTop}
+          gradLeft={gradLeft}
+          gradRight={gradRight}
+          faded={ent.faded}
+        />
+      )}
+
+      {kind === "router" && (
+        <RouterGlyph
+          x={x}
+          y={y}
+          scale={scale}
+          p={p}
+          theme={theme}
+          gradTop={gradTop}
+          gradLeft={gradLeft}
+          gradRight={gradRight}
+          faded={ent.faded}
+        />
+      )}
+
+      {kind === "slab" && (
+        <LaptopGlyph
+          x={x}
+          y={y}
+          scale={scale}
+          p={p}
+          theme={theme}
+          gradTop={gradTop}
+          gradLeft={gradLeft}
+          gradRight={gradRight}
+          faded={ent.faded}
+        />
+      )}
+
+      {kind === "token" && (
+        <TokenGlyph
+          x={x}
+          y={y}
+          w={ent.w ?? 1}
+          h={ent.h ?? 1}
+          p={p}
+          theme={theme}
+          gradTop={gradTop}
+          gradLeft={gradLeft}
+          gradRight={gradRight}
+          faded={ent.faded}
+        />
+      )}
+
+      {kind === "crowd" && (() => {
+        const rx = 66 * scale;
+        const cry = 32 * scale;
+        const h = 14 * scale;
+        const box = drawIsoBox(x, y, rx, cry, h);
+        return (
+          <g>
+            <polygon points={box.left} fill={gradLeft} stroke={p.stroke} strokeWidth={1.3} strokeLinejoin="round" />
+            <polygon points={box.right} fill={gradRight} stroke={p.stroke} strokeWidth={1.3} strokeLinejoin="round" />
+            <polygon points={box.top} fill={gradTop} stroke={p.stroke} strokeWidth={1.3} strokeLinejoin="round" />
+            {[
+              [-28, -5],
+              [-10, -12],
+              [12, -11],
+              [28, -3],
+              [-16, 6],
+              [4, 8],
+              [22, 6],
+            ].map(([dx, dy], i) => (
+              <g key={i} transform={`translate(${x + dx! * scale}, ${y - h + dy! * scale})`}>
+                <ellipse cx={0} cy={1} rx={4.5} ry={2.2} fill="rgba(31,27,22,0.18)" />
+                <path d="M -4.2 0 C -4.2 -7.5, 4.2 -7.5, 4.2 0 Z" fill={p.dot} stroke={p.stroke} strokeWidth={0.9} />
+                <circle cx={0} cy={-9.5} r={3.2} fill={theme === "dark" ? "#f4ede3" : "#fbf6ef"} stroke={p.stroke} strokeWidth={0.9} />
+              </g>
+            ))}
+          </g>
+        );
+      })()}
+
+      {/* Utilization bar on GPU/DB */}
       {typeof ent.util === "number" && (
-        <g transform={`translate(${x - 32}, ${y - h - ry - 12})`}>
+        <g transform={`translate(${x - 32}, ${y - topClearance - 2})`}>
           <rect width={64} height={9} rx={4.5} fill={theme === "dark" ? "#191612" : "#fbf6ef"} stroke={p.stroke} strokeWidth={1} />
           <rect
             x={1.5}
@@ -369,7 +786,7 @@ function EntityGlyph({
           />
           <text
             x={32}
-            y={-4}
+            y={-4.5}
             textAnchor="middle"
             fontSize={8.5}
             fontWeight={800}
@@ -381,9 +798,9 @@ function EntityGlyph({
         </g>
       )}
 
-      {/* Optional floating pill badge above entity */}
+      {/* Floating pill badge above entity (generous clearance above util bar) */}
       {ent.pill && (
-        <g transform={`translate(${x}, ${y - h - ry - (typeof ent.util === "number" ? 41 : 16)})`}>
+        <g transform={`translate(${x}, ${y - topClearance - (typeof ent.util === "number" ? 30 : 8)})`}>
           <rect
             x={-Math.max(26, ent.pill.length * 3.45 + 9)}
             y={-10}
@@ -439,9 +856,9 @@ function EntityGlyph({
 
 function linkPath(from: IsoEntity, to: IsoEntity, arc = 0): { d: string; mx: number; my: number } {
   const x1 = from.x;
-  const y1 = from.y - (from.kind === "server" ? 18 : 6);
+  const y1 = from.y - (from.kind === "server" || from.kind === "db" ? 16 : 6);
   const x2 = to.x;
-  const y2 = to.y - (to.kind === "server" ? 18 : 6);
+  const y2 = to.y - (to.kind === "server" || to.kind === "db" ? 16 : 6);
   if (Math.abs(arc) < 1) {
     return {
       d: `M ${x1} ${y1} L ${x2} ${y2}`,
@@ -474,8 +891,6 @@ export function IsoStage({
   const uid = useId().replace(/:/g, "");
   const palette = theme === "dark" ? DARK_PALETTE : LIGHT_PALETTE;
   const entMap = useMemo(() => new Map(entities.map((e) => [e.id, e])), [entities]);
-
-  // Paint entities back-to-front by Y coordinate so isometric overlap looks naturally 3D
   const sortedEntities = useMemo(() => [...entities].sort((a, b) => a.y - b.y), [entities]);
 
   return (
@@ -548,7 +963,8 @@ export function IsoStage({
                   </circle>
                 )}
                 {isFlowing && lk.back && (
-                  <circle r={3.6} fill={theme === "dark" ? "#f3ece2" : "#1f1b16"}>
+                  <circle r={3.6} opacity={0} fill={theme === "dark" ? "#f3ece2" : "#1f1b16"}>
+                    <animate attributeName="opacity" from="1" to="1" begin="0.8s" fill="freeze" dur="0.01s" />
                     <animateMotion dur="2.4s" begin="0.8s" repeatCount="indefinite" path={d} keyPoints="1;0" keyTimes="0;1" calcMode="linear" />
                   </circle>
                 )}
@@ -557,16 +973,10 @@ export function IsoStage({
           })}
         </g>
 
-        {/* Layer 2: 3D Isometric Entities */}
+        {/* Layer 2: Detailed 3D Isometric Entities */}
         <g>
           {sortedEntities.map((ent) => (
-            <EntityGlyph
-              key={ent.id}
-              ent={ent}
-              p={palette[ent.tone]}
-              theme={theme}
-              uid={uid}
-            />
+            <EntityGlyph key={ent.id} ent={ent} p={palette[ent.tone]} theme={theme} uid={uid} />
           ))}
         </g>
 
@@ -611,7 +1021,7 @@ export function IsoStage({
 
       {/* Bottom-left color legend */}
       {legend && legend.length > 0 && (
-        <div className="pointer-events-none absolute bottom-2 left-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[var(--v2-border-soft)] bg-[var(--v2-surface)]/90 px-2.5 py-1 font-mono text-[10px] font-semibold text-[var(--v2-muted)] backdrop-blur-sm">
+        <div className="pointer-events-none absolute bottom-2 left-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[var(--v2-border-soft)] bg-[var(--v2-surface)]/92 px-2.5 py-1 font-mono text-[10px] font-semibold text-[var(--v2-muted)] backdrop-blur-sm">
           {legend.map((item) => (
             <span key={item.label} className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-sm border border-[var(--v2-border)]" style={{ background: palette[item.tone].top }} />

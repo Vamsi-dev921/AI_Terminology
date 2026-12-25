@@ -917,33 +917,42 @@ function V2Classroom({
       {/* Interactive Simulator / Full Blueprint Modal */}
       {modal && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           onClick={() => setModal(null)}
         >
           <div
-            className={`max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-white/15 bg-[#0a1120] p-5 text-[#e8f1ff] shadow-2xl ${
+            className={`v2-modal-paper v2-scroll max-h-[90vh] w-full overflow-y-auto rounded-2xl p-5 ${
               modal === "blueprint" ? "max-w-[1280px]" : "max-w-[780px]"
             }`}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <div className="font-mono text-[12px] font-bold uppercase tracking-[0.14em] text-[#22d3ee]">
-                {modal === "sim" ? `Interactive Simulator · ${topic.title}` : `Full Blueprint · ${topic.title}`}
+            <div className="mb-4 flex items-center justify-between gap-2 border-b border-[var(--v2-border-soft)] pb-3">
+              <div className="flex items-center gap-2">
+                <span className="rounded-md border border-[var(--v2-border)] bg-[var(--v2-amber-bg)] px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.12em] text-[var(--v2-amber)]">
+                  {modal === "sim" ? "Simulator" : "Blueprint"}
+                </span>
+                <span className="text-[15px] font-extrabold text-[var(--v2-ink)]">{topic.title}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setModal(null)}
-                className="rounded-lg border border-white/15 bg-white/10 px-3 py-1 font-mono text-[11px] font-bold text-white hover:bg-white/20"
+                className="v2-btn !py-1 !text-[12px]"
               >
-                ✕ Close
+                <IconX size={14} /> Close
               </button>
             </div>
             {modal === "sim" ? (
-              <Diagram id={topic.id} color="#22d3ee" />
+              <div className="v2-sim-body">
+                <Diagram id={topic.id} color={theme === "dark" ? "#5fd19d" : "#25689e"} />
+              </div>
             ) : (
-              FLOW_DIAGRAMS[topic.id] && <FlowCanvas diagram={FLOW_DIAGRAMS[topic.id]!} color="#22d3ee" />
+              FLOW_DIAGRAMS[topic.id] && (
+                <div className="v2-blueprint-body">
+                  <FlowCanvas diagram={FLOW_DIAGRAMS[topic.id]!} color={theme === "dark" ? "#5fd19d" : "#25689e"} />
+                </div>
+              )
             )}
           </div>
         </div>
