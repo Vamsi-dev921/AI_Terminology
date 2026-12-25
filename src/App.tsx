@@ -476,7 +476,11 @@ function TopicPage(props: {
         <button
           type="button"
           disabled={props.saving}
-          onClick={() => props.onToggleLearned(t, !props.learned)}
+          onClick={() => {
+            const marking = !props.learned;
+            props.onToggleLearned(t, marking);
+            if (marking && next) props.onOpen(next.id);
+          }}
           aria-pressed={props.learned}
           className="rounded-full px-6 py-3 text-[15px] font-bold transition-colors"
           style={
