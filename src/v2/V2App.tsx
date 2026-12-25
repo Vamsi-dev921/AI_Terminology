@@ -3,6 +3,7 @@ import { GLOSSARY_EXTRA, LEVELS, LIFECYCLE, TOPICS, type Topic } from "../data";
 import { Diagram } from "../diagrams";
 import { FLOW_DIAGRAMS, FlowCanvas, LIFECYCLE_FLOW } from "../flow";
 import { getV2Script } from "./autoScenes";
+import { usePageSeo } from "../seo";
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -201,6 +202,13 @@ export function V2App({
 
   const showClassroom = view.kind === "topic" || view.kind === "home";
   const coreLearned = CORE.filter((t) => learned.has(t.id)).length;
+
+  usePageSeo(
+    showClassroom && effectiveTopic
+      ? { kind: "topic", id: effectiveTopic.id, step: effectiveStep }
+      : view,
+    effectiveTopic
+  );
 
   return (
     <div
@@ -426,6 +434,24 @@ export function V2App({
               >
                 Reset
               </button>
+            </div>
+            <div className="mt-2.5 flex items-center justify-between border-t border-[var(--v2-border-soft)] pt-2 font-mono text-[10px] text-[var(--v2-muted)]">
+              <a
+                href="https://veltous.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[var(--v2-ink)] transition-colors"
+              >
+                Built by Veltous ↗
+              </a>
+              <a
+                href="https://chitty.veltous.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[var(--v2-ink)] transition-colors"
+              >
+                Chitty ↗
+              </a>
             </div>
           </div>
         </aside>

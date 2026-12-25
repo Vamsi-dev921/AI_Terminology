@@ -3,16 +3,150 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#070b16" />
+    <title>AI Inference Engineering — Interactive LLM Serving &amp; Systems Guide | Veltous</title>
     <meta
       name="description"
-      content="AI Inference Engineering — an interactive guide to how LLMs and AI models actually run in production: 29 lessons covering tokens, weights, KV cache, batching, serving architectures, and a 20-point quiz."
+      content="An interactive 29-lesson guide to how LLMs and AI models run in production: tokens, model weights, KV cache, quantization, continuous batching, paged attention, speculative decoding, and a 20-point quiz."
     />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>" />
-    <title>AI Inference Engineering</title>
+    <meta
+      name="keywords"
+      content="AI Inference Engineering, LLM inference, KV cache, continuous batching, PagedAttention, TTFT, ITL, goodput, speculative decoding, disaggregated serving, quantization, tensor parallelism, expert parallelism, prefix caching, Veltous"
+    />
+    <meta name="author" content="Vamsi Devnath, Veltous LLC" />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <link rel="canonical" href="https://learn.veltous.com/" />
+    <link rel="manifest" href="./site.webmanifest" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:site_name" content="AI Inference Engineering | Veltous" />
+    <meta property="og:url" content="https://learn.veltous.com/" />
+    <meta property="og:title" content="AI Inference Engineering — Interactive LLM Serving &amp; Systems Guide" />
+    <meta
+      property="og:description"
+      content="Learn how LLMs and AI models run in production with 29 interactive lessons, live KV cache &amp; batching simulators, prompt lifecycle walkthroughs, and a 20-point quiz."
+    />
+    <meta property="og:image" content="https://learn.veltous.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="AI Inference Engineering — Interactive guide by Veltous" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="AI Inference Engineering — Interactive LLM Serving &amp; Systems Guide" />
+    <meta
+      name="twitter:description"
+      content="29 interactive lessons on tokens, KV cache, quantization, continuous batching, PagedAttention, speculative decoding, and serving metrics."
+    />
+    <meta name="twitter:image" content="https://learn.veltous.com/og-image.png" />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://veltous.com/#organization",
+            "name": "Veltous LLC",
+            "url": "https://veltous.com/",
+            "sameAs": ["https://github.com/Vamsi-dev921"]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://learn.veltous.com/#website",
+            "url": "https://learn.veltous.com/",
+            "name": "AI Inference Engineering",
+            "inLanguage": "en-US",
+            "publisher": { "@id": "https://veltous.com/#organization" }
+          },
+          {
+            "@type": "Course",
+            "@id": "https://learn.veltous.com/#course",
+            "name": "AI Inference Engineering",
+            "url": "https://learn.veltous.com/",
+            "description": "Interactive 29-lesson systems engineering guide to how large language models and diffusion models run in production: tokens, weights, KV cache, quantization, continuous batching, PagedAttention, speculative decoding, disaggregated serving, and goodput.",
+            "isAccessibleForFree": true,
+            "educationalLevel": "Beginner to Advanced",
+            "inLanguage": "en-US",
+            "provider": { "@id": "https://veltous.com/#organization" },
+            "teaches": [
+              "Tokenization and context windows",
+              "Model weights memory sizing and quantization",
+              "KV cache mechanics and Grouped Query Attention (GQA)",
+              "Time to First Token (TTFT), Inter-Token Latency (ITL), throughput, and goodput",
+              "Continuous batching, PagedAttention, prefix caching, and tensor parallelism",
+              "Speculative decoding, disaggregated prefill-decode serving, KV-aware routing, and MoE expert parallelism"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What is KV cache in LLM inference?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "The KV (Key-Value) cache stores intermediate attention keys and values for previously processed tokens so the model does not recompute past context on every generated token during autoregressive decoding."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What is the difference between TTFT and ITL in AI serving?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Time to First Token (TTFT) measures how long a user waits from sending a prompt until the first generated token arrives (driven by queueing and prefill). Inter-Token Latency (ITL) measures the steady gap between consecutive streamed tokens during the decode phase."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do continuous batching and PagedAttention improve serving throughput?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Continuous batching swaps new requests into finished slots at every token iteration instead of waiting for an entire batch to finish, while PagedAttention manages KV cache memory in non-contiguous blocks to eliminate internal fragmentation and fit higher concurrency in GPU VRAM."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main style="max-width:960px;margin:0 auto;padding:48px 24px;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;color:#e2e8f0;background:#070b16">
+        <p style="font-family:monospace;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;color:#22d3ee">
+          Veltous · Interactive Systems Guide
+        </p>
+        <h1 style="font-size:2.25rem;margin:8px 0 12px">AI Inference Engineering</h1>
+        <p style="max-width:720px;color:#94a3b8">
+          Learn how LLMs and AI models actually run in production — 29 playable lessons across four difficulty levels plus nine bonus modules, interactive simulators, an end-to-end prompt lifecycle diagram, and a 20-point self-score quiz.
+        </p>
+        <h2>Core Curriculum (20 Terms across 4 Levels)</h2>
+        <ul>
+          <li><strong>Level 1 · Easy:</strong> Tokens, Model Weights, Latency, Throughput, Context Window</li>
+          <li><strong>Level 2 · Intermediate:</strong> Batching, KV Cache, Quantization, Time to First Token (TTFT), Inter-Token Latency (ITL)</li>
+          <li><strong>Level 3 · Serving Engines:</strong> Continuous Batching, Prefill vs Decode, Prefix Caching, Paged Attention, Tensor Parallelism</li>
+          <li><strong>Level 4 · Frontier Serving:</strong> Speculative Decoding, Disaggregated Serving, KV-Aware Routing, Expert Parallelism, Goodput</li>
+        </ul>
+        <h2>Bonus Lessons &amp; Reference Modules</h2>
+        <p>
+          What Is AI Inference?, The Inference Engine, Inference Metrics Overview, Cache Optimization &amp; GQA, Serving Infrastructure, Model Routing &amp; Cascading, Cost Optimization, Diffusion Models Inference, Running Models Locally, One Prompt's Journey, Searchable Glossary, and 20-Point Quiz.
+        </p>
+        <p style="margin-top:24px;font-size:14px;color:#94a3b8">
+          Built by <a href="https://veltous.com/" style="color:#38bdf8">Veltous LLC</a> · Enable JavaScript to run the interactive simulators and visual classrooms.
+        </p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

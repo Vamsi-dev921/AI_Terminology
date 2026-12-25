@@ -3,6 +3,7 @@ import { TOPICS, LEVELS, LIFECYCLE, GLOSSARY_EXTRA, type Topic } from "./data";
 import { Diagram } from "./diagrams";
 import { FLOW_DIAGRAMS, FlowCanvas, LIFECYCLE_FLOW } from "./flow";
 import { V2App, VersionSwitch } from "./v2/V2App";
+import { usePageSeo } from "./seo";
 
 /* ============================================================
    Introduction to AI — course player
@@ -174,6 +175,8 @@ export function App() {
   const openTopic = useCallback((id: string, step = 0) => go({ kind: "topic", id, step }), []);
   const coreLearned = CORE.filter((t) => learned.has(t.id)).length;
   const activeTopic = view.kind === "topic" ? TOPIC_MAP.get(view.id) : undefined;
+
+  usePageSeo(view, activeTopic);
 
   // Scroll the content column (not the page) back to top on view change,
   // but keep position while stepping within a lesson.
@@ -1269,9 +1272,29 @@ function Home(props: {
               </button>
             </div>
           ) : (
-            <button type="button" onClick={() => setConfirmReset(true)} className="text-[13px] font-medium text-[var(--dim)] underline underline-offset-4">
-              Reset progress
-            </button>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button type="button" onClick={() => setConfirmReset(true)} className="text-[13px] font-medium text-[var(--dim)] underline underline-offset-4">
+                Reset progress
+              </button>
+              <div className="flex items-center gap-4 text-[13px] text-[var(--dim)]">
+                <a
+                  href="https://veltous.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors"
+                >
+                  Veltous LLC ↗
+                </a>
+                <a
+                  href="https://chitty.veltous.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors"
+                >
+                  Chitty Manager ↗
+                </a>
+              </div>
+            </div>
           )}
         </div>
       </section>

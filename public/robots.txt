@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://learn.veltous.com/sitemap.xml
+Host: https://learn.veltous.com

@@ -1,0 +1,27 @@
+{
+  "name": "AI Inference Engineering | Veltous",
+  "short_name": "AI Inference",
+  "description": "Interactive 29-lesson guide to how LLMs and AI models run in production: tokens, KV cache, batching, serving infrastructure, and a 20-point quiz.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#070b16",
+  "theme_color": "#070b16",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
