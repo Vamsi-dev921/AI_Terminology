@@ -1,0 +1,10 @@
+{
+  "cleanUrls": true,
+  "trailingSlash": true,
+  "rewrites": [
+    { "source": "/lessons/:id/", "destination": "/lessons/:id/index.html" },
+    { "source": "/lifecycle/", "destination": "/lifecycle/index.html" },
+    { "source": "/glossary/", "destination": "/glossary/index.html" },
+    { "source": "/quiz/", "destination": "/quiz/index.html" }
+  ]
+}

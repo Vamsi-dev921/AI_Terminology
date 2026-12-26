@@ -48,7 +48,7 @@ function loadProgress(): Progress {
   }
 }
 
-/* ---------------- hash routing: #/lesson/<id>/<step> ---------------- */
+/* ---------------- routing: clean URLs (/lessons/<id>/) + legacy hash (#/lesson/<id>/<step>) ---------------- */
 
 function parseHash(): View {
   const h = window.location.hash.replace(/^#\/?/, "");
@@ -60,6 +60,22 @@ function parseHash(): View {
   if (parts[0] === "lifecycle") return { kind: "lifecycle" };
   if (parts[0] === "glossary") return { kind: "glossary" };
   if (parts[0] === "quiz") return { kind: "quiz" };
+
+  // Support real SEO paths like /lessons/kv-cache/, /lifecycle/, /glossary/, /quiz/
+  const pathParts = window.location.pathname.split("/").filter(Boolean);
+  const lessonIdx = pathParts.indexOf("lessons");
+  if (lessonIdx !== -1) {
+    const id = pathParts[lessonIdx + 1];
+    if (id && TOPIC_MAP.has(id)) {
+      const step = Math.max(0, Math.min(STEPS.length - 1, parseInt(pathParts[lessonIdx + 2] ?? "0", 10) || 0));
+      return { kind: "topic", id, step };
+    }
+  }
+  const last = pathParts[pathParts.length - 1];
+  if (last === "lifecycle") return { kind: "lifecycle" };
+  if (last === "glossary") return { kind: "glossary" };
+  if (last === "quiz") return { kind: "quiz" };
+
   return { kind: "home" };
 }
 

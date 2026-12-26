@@ -6,7 +6,7 @@
   "description": "AI Inference Engineering \u2014 an interactive guide to how AI models actually run in production: 29 lessons, interactive diagrams, and a 20-point quiz.",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/prerender-seo.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
